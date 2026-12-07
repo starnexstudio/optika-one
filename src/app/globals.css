@@ -181,6 +181,11 @@ body {
   }
 }
 
+/* the hero's last pair of glasses flies into this tile: hidden until it lands */
+html[data-fly-wait] [data-fly-target] {
+  visibility: hidden;
+}
+
 .no-scrollbar {
   scrollbar-width: none;
 }

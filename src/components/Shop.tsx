@@ -73,6 +73,7 @@ export default function Shop() {
                 width={800}
                 height={400}
                 sizes="(min-width:1024px) 420px, 90vw"
+                {...(i === 0 ? { "data-fly-target": "" } : {})}
                 className="absolute right-[-4%] top-[6%] w-[60%] max-w-[360px] sm:top-[12%] sm:w-[70%] lg:right-[-6%] lg:top-[14%] lg:w-[72%] drop-shadow-[0_18px_22px_rgb(16_24_40/0.16)] transition duration-700 group-hover:-translate-y-1 group-hover:scale-[1.03]"
               />
               <span className="relative">

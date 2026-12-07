@@ -1,336 +1,278 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import Link from "next/link";
 import gsap from "gsap";
-import { ArrowRight, Hand, MousePointer2 } from "lucide-react";
-import { Button } from "./ui";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { bySlug, eur, type Product } from "@/lib/catalog";
 import { withBase } from "@/lib/base";
 
 /*
- * "Vendosi syzet".
- * 1. Tirana as it looks without glasses (blurred). A real pair of frames follows the mouse / the finger;
- *    through the lenses — only there — the city is sharp, slightly magnified like real glass.
- * 2. Scrolling puts the glasses on: the left lens comes to the eye and fills the screen, the whole city in focus.
- * 3. The shop slides up over the city like a sheet; behind it the city settles back and dims.
+ * Product showcase. One pair of glasses at a time, big, on its own colour. Scrolling changes the model
+ * (pilot → cat-eye → sun → panto); the last one then flies out of the hero and lands in the shop's
+ * "Syze optike" tile, which shows the same frame ([data-fly-target] in Shop.tsx).
  */
 
-const FRAME = "/images/hero/frame.webp"; // 1200 × 426, lenses cut out
-const GLASS = "/images/hero/frame-glass.png"; // edge shading + reflections, same box
-const LENSES = "/images/hero/frame-lenses.png"; // the two lens openings, same box
-const RATIO = 426 / 1200;
-const LENS_X = 305 / 1200; // centre of the left lens
-const LENS_Y = 217 / 426;
-const LENS_MIN = 352 / 1200; // the lens' shorter side, as a share of the frame width
-const MAG = 1.07; // lens magnification
+const SHOW = [
+  { slug: "pilot-titan", word: "PILOT", bg: "#E4EAF2", ink: "#CFD9E6", kind: "Syze optike" },
+  { slug: "cat-eye-havana", word: "CAT-EYE", bg: "#F4E4DD", ink: "#E8CFC4", kind: "Syze optike" },
+  { slug: "dielli-katrore", word: "DIELLI", bg: "#E3E8E0", ink: "#CDD6C9", kind: "Syze dielli" },
+  { slug: "panto-mjalte", word: "PANTO", bg: "#F2E9DC", ink: "#E4D5BF", kind: "Syze optike" },
+].map((s) => ({ ...s, p: bySlug(s.slug) as Product }));
 
-const IMG_SM = "/images/hero/tirana-sm.webp";
-const IMG = "/images/hero/tirana.webp";
-const IMG_BLUR = "/images/hero/tirana-blur.webp";
-
-const ON_END = 0.85; // share of the zoom run after which the glasses are fully on (the rest is a short hold)
-
+const N = SHOW.length;
+const IMG_RATIO = 285 / 800; // the panto photo; the flight matches the shop tile's image box
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
-const smooth = (v: number) => v * v * (3 - 2 * v);
-
-function Headline({ sharp = false }: { sharp?: boolean }) {
-  return (
-    <div className="absolute inset-x-0 top-[40%] -translate-y-1/2 px-5 text-center md:top-[44%]" aria-hidden="true">
-      <p
-        className="font-display font-semibold leading-[0.92] tracking-[-0.045em] text-white"
-        style={{
-          fontSize: "clamp(64px, 11vw, 176px)",
-          filter: sharp ? undefined : "blur(10px)",
-          textShadow: "0 6px 40px rgb(0 0 0 / 0.3)",
-        }}
-      >
-        Shiko <br className="md:hidden" />
-        Tiranën
-        <br />
-        qartë.
-      </p>
-    </div>
-  );
-}
-
-function Shade() {
-  return (
-    <div
-      className="absolute inset-0"
-      style={{
-        background:
-          "linear-gradient(180deg, rgb(8 12 24 / 0.55) 0%, rgb(8 12 24 / 0.08) 22%, rgb(8 12 24 / 0.1) 55%, rgb(8 12 24 / 0.8) 100%)",
-      }}
-    />
-  );
-}
+const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 export default function Hero() {
   const sectionRef = useRef<HTMLElement>(null);
-  const sharpRef = useRef<HTMLDivElement>(null);
-  const sharpInnerRef = useRef<HTMLDivElement>(null);
-  const specsRef = useRef<HTMLDivElement>(null);
-  const uiRef = useRef<HTMLDivElement>(null);
-  const hintRef = useRef<HTMLDivElement>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
-  const dimRef = useRef<HTMLDivElement>(null);
+  const bgRef = useRef<HTMLDivElement>(null);
+  const tiltRef = useRef<HTMLDivElement>(null);
+  const flyerRef = useRef<HTMLImageElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const section = sectionRef.current;
-    const sharp = sharpRef.current;
-    const sharpInner = sharpInnerRef.current;
-    const specs = specsRef.current;
-    const ui = uiRef.current;
-    const hint = hintRef.current;
-    const stage = stageRef.current;
-    const dim = dimRef.current;
-    if (!section || !sharp || !sharpInner || !specs || !ui || !hint || !stage || !dim) return;
-
+    const bg = bgRef.current;
+    const tilt = tiltRef.current;
+    const flyer = flyerRef.current;
+    const bar = barRef.current;
+    if (!section || !bg || !tilt || !flyer || !bar) return;
+    const q = <T extends Element>(sel: string) => Array.from(section.querySelectorAll<T>(sel));
+    const specs = q<HTMLElement>("[data-spec]");
+    const shadows = q<HTMLElement>("[data-shadow]");
+    const words = q<HTMLElement>("[data-word]");
+    const infos = q<HTMLElement>("[data-info]");
+    const marks = q<HTMLElement>("[data-mark]");
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const coarse = window.matchMedia("(pointer: coarse)").matches;
-    const lensUrl = `url(${withBase(LENSES)})`;
-    sharp.style.setProperty("mask-image", lensUrl);
-    sharp.style.setProperty("-webkit-mask-image", lensUrl);
-
     const vw = () => window.innerWidth;
     const vh = () => window.innerHeight;
-    const phone = () => vw() < 768;
-    const baseW = () => (phone() ? Math.min(vw() * 0.8, 340) : Math.max(380, Math.min(vw() * 0.4, 620)));
-    const homeY = () => vh() * (phone() ? 0.4 : 0.44);
+    const specW = () => (vw() < 768 ? Math.min(vw() * 0.86, 420) : Math.min(vw() * 0.5, 760));
 
-    // the bridge of the glasses; `aim` is where it is heading
-    const pos = { x: vw() / 2, y: vh() + baseW() * 0.6 };
-    const aim = { x: vw() / 2, y: homeY() };
-    let user = false;
-    let intro = true;
-    let p = 0; // scroll progress through the hero
-    let dragId: number | null = null;
-    let last = "";
-    const t0 = performance.now();
+    // ---- first paint: the first model is already in place; the rest wait off to the right
+    let idx = 0;
+    specs.forEach((s, i) => gsap.set(s, { xPercent: i ? 40 : 0, rotate: i ? 8 : 0, opacity: i ? 0 : 1 }));
+    shadows.forEach((s, i) => gsap.set(s, { opacity: i ? 0 : 1, scaleX: 1 }));
+    words.forEach((w, i) => gsap.set(w, { yPercent: i ? 30 : 0, opacity: i ? 0 : 1 }));
+    infos.forEach((n, i) => gsap.set(n, { opacity: i ? 0 : 1, y: i ? 16 : 0, pointerEvents: i ? "none" : "auto" }));
+    gsap.set(bg, { backgroundColor: SHOW[0].bg });
+    if (!reduce) {
+      gsap.from(specs[0], { xPercent: 30, rotate: 6, opacity: 0, duration: 1.1, ease: "power3.out", delay: 0.15 });
+      gsap.from(words[0], { yPercent: 30, opacity: 0, duration: 1.1, ease: "power3.out" });
+    }
 
-    const frame = () => {
-      const W = vw();
-      const H = vh();
-      if (!user && !intro && !reduce) {
-        // idle: a figure-eight over the headline, so the effect shows itself
-        const t = (performance.now() - t0) / 1000;
-        // phones: stay whole on screen and read the two lines; desktop: sweep the headline
-        aim.x = W / 2 + Math.sin(t * 0.7) * W * (phone() ? 0.035 : 0.22);
-        aim.y = homeY() + Math.sin(t * (phone() ? 0.9 : 1.4)) * H * (phone() ? 0.075 : 0.06);
-      }
-      if (!intro) {
-        const k = dragId !== null ? 0.5 : user ? 0.24 : 0.12;
-        pos.x += (aim.x - pos.x) * k;
-        pos.y += (aim.y - pos.y) * k;
-      }
-      if (phone()) {
-        // the frame never leaves the screen on a phone
-        const half = baseW() / 2 + 6;
-        pos.x = Math.min(W - half, Math.max(half, pos.x));
-      }
-
-      // glasses on: the left lens comes to the eye and grows past the screen
-      const e = smooth(clamp01(p / ON_END));
-      const w0 = baseW();
-      const wEnd = (Math.hypot(W, H) / LENS_MIN) * 1.15;
-      const w = w0 * Math.pow(wEnd / w0, Math.pow(e, 1.3));
-      const h = w * RATIO;
-      const f = Math.min(1, e * 1.8);
-      const x = pos.x - w / 2 + (W / 2 - LENS_X * w - (pos.x - w / 2)) * f;
-      const y = pos.y - h / 2 + (H / 2 - LENS_Y * h - (pos.y - h / 2)) * f;
-
-      const key = `${x.toFixed(1)}|${y.toFixed(1)}|${w.toFixed(1)}`;
-      if (key !== last) {
-        last = key;
-        const m = `${x}px ${y}px`;
-        const s = `${w}px ${h}px`;
-        sharp.style.setProperty("mask-position", m);
-        sharp.style.setProperty("-webkit-mask-position", m);
-        sharp.style.setProperty("mask-size", s);
-        sharp.style.setProperty("-webkit-mask-size", s);
-        // real lenses magnify a little; the effect fades as the lens fills the view
-        sharpInner.style.transformOrigin = `${x + w / 2}px ${y + h / 2}px`;
-        sharpInner.style.transform = `scale(${MAG - (MAG - 1) * e})`;
-        specs.style.width = `${w0}px`;
-        specs.style.height = `${w0 * RATIO}px`;
-        specs.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${w / w0})`;
-      }
-    };
-    gsap.ticker.add(frame);
-
-    // the glasses come up from below and settle on the headline
-    gsap.to(pos, {
-      y: homeY(),
-      duration: reduce ? 0 : 1,
-      delay: reduce ? 0 : 0.15,
-      ease: "power3.out",
-      onComplete: () => {
-        intro = false;
-        if (!user) gsap.to(hint, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out" });
-      },
-    });
-
-    const takeOver = () => {
-      if (user) return;
-      user = true;
-      gsap.to(hint, { opacity: 0, y: 6, duration: 0.25, overwrite: true });
+    const show = (next: number) => {
+      if (next === idx) return;
+      const dir = next > idx ? 1 : -1;
+      const prev = idx;
+      idx = next;
+      const d = reduce ? 0 : 1;
+      gsap.to(specs[prev], { xPercent: -40 * dir, rotate: -8 * dir, opacity: 0, duration: 0.55 * d, ease: "power2.in", overwrite: true });
+      gsap.fromTo(
+        specs[next],
+        { xPercent: 40 * dir, rotate: 8 * dir, opacity: 0 },
+        { xPercent: 0, rotate: 0, opacity: 1, duration: 0.9 * d, delay: 0.18 * d, ease: "power3.out", overwrite: true },
+      );
+      gsap.to(shadows[prev], { opacity: 0, scaleX: 0.6, duration: 0.4 * d, overwrite: true });
+      gsap.fromTo(shadows[next], { opacity: 0, scaleX: 0.6 }, { opacity: 1, scaleX: 1, duration: 0.8 * d, delay: 0.3 * d, overwrite: true });
+      gsap.to(words[prev], { yPercent: -30 * dir, opacity: 0, duration: 0.5 * d, ease: "power2.in", overwrite: true });
+      gsap.fromTo(words[next], { yPercent: 30 * dir, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.9 * d, delay: 0.15 * d, ease: "power3.out", overwrite: true });
+      gsap.to(infos[prev], { opacity: 0, y: -12, duration: 0.3 * d, overwrite: true, pointerEvents: "none" });
+      gsap.fromTo(infos[next], { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.6 * d, delay: 0.25 * d, ease: "power3.out", overwrite: true, pointerEvents: "auto" });
+      gsap.to(bg, { backgroundColor: SHOW[next].bg, duration: 0.9 * d, ease: "power2.inOut" });
+      marks.forEach((m, i) => m.toggleAttribute("data-on", i === next));
+      infos.forEach((n, i) => n.querySelector("a")?.setAttribute("tabindex", i === next ? "0" : "-1"));
     };
 
+    // ---- a little life: the glasses float and lean towards the mouse
+    const look = { x: 0, y: 0 };
+    const lean = { x: 0, y: 0 };
     const onMove = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse" || p > 0.02) return;
-      if (intro) {
-        intro = false;
-        gsap.killTweensOf(pos);
-      }
-      takeOver();
-      aim.x = e.clientX;
-      aim.y = e.clientY;
+      if (e.pointerType !== "mouse") return;
+      look.x = (e.clientX / vw()) * 2 - 1;
+      look.y = (e.clientY / vh()) * 2 - 1;
     };
-    const onDown = (e: PointerEvent) => {
-      if (e.pointerType === "mouse") return;
-      dragId = e.pointerId;
-      intro = false;
-      gsap.killTweensOf(pos);
-      takeOver();
-      try {
-        specs.setPointerCapture(e.pointerId);
-      } catch {}
+    const t0 = performance.now();
+    let flying = false;
+    const tick = () => {
+      const t = (performance.now() - t0) / 1000;
+      const k = flying ? 0 : 1;
+      lean.x += (look.x * k - lean.x) * 0.06;
+      lean.y += (look.y * k - lean.y) * 0.06;
+      const bob = reduce ? 0 : Math.sin(t * 1.3) * 6 * k;
+      tilt.style.transform = `translate3d(${lean.x * 14}px, ${lean.y * 8 + bob}px, 0) rotateY(${lean.x * 9}deg) rotateX(${-lean.y * 7}deg)`;
     };
-    const onDrag = (e: PointerEvent) => {
-      if (e.pointerId !== dragId) return;
-      aim.x = e.clientX;
-      aim.y = e.clientY;
-    };
-    const onUp = (e: PointerEvent) => {
-      if (e.pointerId === dragId) dragId = null;
-    };
+    gsap.ticker.add(tick);
 
+    // ---- scroll: pick the model; past the hero, fly the last one into the shop tile
     const onScroll = () => {
-      const scrolled = -section.getBoundingClientRect().top;
-      const run = section.offsetHeight - vh(); // the last screen of it is where the shop slides over
-      const zoomRun = Math.max(1, run - vh());
-      p = clamp01(scrolled / zoomRun);
-      ui.style.opacity = String(clamp01(1 - p * 5));
-      ui.style.transform = `translateY(${p * 60}px)`;
-      ui.style.pointerEvents = p > 0.1 ? "none" : "";
-      if (p > 0.02) takeOver();
+      const r = section.getBoundingClientRect();
+      const run = section.offsetHeight - vh();
+      const p = clamp01(-r.top / run);
+      bar.style.transform = `scaleX(${p})`;
+      show(Math.min(N - 1, Math.floor(p * N * 0.9999)));
 
-      // the shop sheet comes up: the city behind it settles back and dims
-      const q = clamp01((scrolled - zoomRun) / vh());
-      stage.style.transform = `scale(${1 - 0.1 * q}) translateY(${-q * 6}%)`;
-      stage.style.borderRadius = `${q * 40}px`;
-      dim.style.opacity = String(q * 0.7);
+      const target = document.querySelector<HTMLElement>("[data-fly-target]");
+      if (!target) return;
+      const pinEnd = window.scrollY + r.top + run; // scrollY at which the hero stops being pinned
+      const tr = target.getBoundingClientRect();
+      const landAt = window.scrollY + tr.top - vh() * 0.42; // the tile sits a bit above the middle of the screen
+      const f = clamp01((window.scrollY - pinEnd) / Math.max(1, landAt - pinEnd));
+      const html = document.documentElement;
+      if (f <= 0 || f >= 1 || idx !== N - 1) {
+        flying = false;
+        flyer.style.visibility = "hidden";
+        specs[N - 1].style.visibility = "";
+        html.toggleAttribute("data-fly-wait", f <= 0 && window.scrollY < landAt);
+        return;
+      }
+      flying = true;
+      html.setAttribute("data-fly-wait", "");
+      specs[N - 1].style.visibility = "hidden";
+      // from: where the hero showed it (centre of the screen, scrolled up with the hero); to: the tile's image
+      const w0 = specW();
+      const h0 = w0 * IMG_RATIO;
+      const x0 = vw() / 2 - w0 / 2;
+      const y0 = vh() / 2 - h0 / 2 - (window.scrollY - pinEnd);
+      const e = ease(f);
+      const x = x0 + (tr.left - x0) * e;
+      const y = y0 + (tr.top - y0) * e;
+      const w = w0 + (tr.width - w0) * e;
+      flyer.style.visibility = "visible";
+      flyer.style.width = `${w0}px`;
+      flyer.style.transform = `translate3d(${x}px, ${y + Math.sin(Math.PI * f) * -40}px, 0) scale(${w / w0}) rotate(${Math.sin(Math.PI * f) * -9}deg)`;
     };
 
-    section.addEventListener("pointermove", onMove);
-    specs.addEventListener("pointerdown", onDown);
-    window.addEventListener("pointermove", onDrag);
-    window.addEventListener("pointerup", onUp);
-    window.addEventListener("pointercancel", onUp);
+    window.addEventListener("pointermove", onMove);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
     onScroll();
-    if (!coarse) specs.style.pointerEvents = "none";
 
     return () => {
-      gsap.ticker.remove(frame);
-      gsap.killTweensOf([pos, hint]);
-      section.removeEventListener("pointermove", onMove);
-      specs.removeEventListener("pointerdown", onDown);
-      window.removeEventListener("pointermove", onDrag);
-      window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", onUp);
+      gsap.ticker.remove(tick);
+      gsap.killTweensOf([...specs, ...shadows, ...words, ...infos, bg]);
+      window.removeEventListener("pointermove", onMove);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
+      document.documentElement.removeAttribute("data-fly-wait");
     };
   }, []);
 
+  // jump to a model from the list
+  const go = (i: number) => {
+    const s = sectionRef.current;
+    if (!s) return;
+    const run = s.offsetHeight - window.innerHeight;
+    window.scrollTo({ top: s.offsetTop + run * ((i + 0.5) / N), behavior: "smooth" });
+  };
+
   return (
-    <section ref={sectionRef} id="top" className="relative h-[260svh] bg-black">
-      <div className="sticky top-0 h-[100svh] overflow-hidden bg-black">
-      <div ref={stageRef} className="absolute inset-0 origin-[50%_0%] overflow-hidden will-change-transform">
-        {/* the city without glasses */}
-        <div className="absolute inset-0">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={withBase(IMG_BLUR)} alt="" className="absolute inset-0 size-full scale-[1.04] object-cover" fetchPriority="high" />
-          <Shade />
-          <Headline />
+    <section ref={sectionRef} id="top" className="relative h-[320svh]">
+      <div ref={bgRef} className="sticky top-0 h-[100svh] overflow-hidden" style={{ backgroundColor: SHOW[0].bg }}>
+        {/* the shape's name, very large, behind the glasses */}
+        <div aria-hidden className="pointer-events-none absolute inset-0 grid place-items-center">
+          {SHOW.map((s) => (
+            <span
+              key={s.word}
+              data-word
+              className="absolute whitespace-nowrap font-display font-semibold leading-none tracking-[-0.06em]"
+              style={{ color: s.ink, fontSize: "clamp(84px, 25vw, 420px)" }}
+            >
+              {s.word}
+            </span>
+          ))}
         </div>
 
-        {/* the same city, sharp: seen only through the lenses */}
-        <div
-          ref={sharpRef}
-          className="absolute inset-0 overflow-hidden"
-          style={{ maskRepeat: "no-repeat", WebkitMaskRepeat: "no-repeat", maskSize: "0px 0px", WebkitMaskSize: "0px 0px" }}
-        >
-          <div ref={sharpInnerRef} className="absolute inset-0 will-change-transform">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={withBase(IMG)}
-              srcSet={`${withBase(IMG_SM)} 960w, ${withBase(IMG)} 1536w`}
-              sizes="100vw"
-              alt="Rrugë me kafene në Bllok, Tiranë, në mbrëmje"
-              className="absolute inset-0 size-full scale-[1.04] object-cover"
-              fetchPriority="high"
-            />
-            <Shade />
-            <Headline sharp />
+        {/* the glasses */}
+        <div className="absolute inset-0 grid place-items-center [perspective:1200px]">
+          <div ref={tiltRef} className="relative w-[min(86vw,420px)] will-change-transform md:w-[min(50vw,760px)]" style={{ aspectRatio: "800 / 285" }}>
+            {SHOW.map((s, i) => (
+              <div key={s.slug} className="absolute inset-0">
+                <div data-shadow className="absolute inset-x-[10%] -bottom-[22%] h-[16%] rounded-[50%] bg-[rgb(16_24_40/0.22)] blur-[22px]" />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  data-spec
+                  src={withBase(s.p.img)}
+                  alt={i === 0 ? `${s.p.name}, ${s.kind.toLowerCase()} ${s.p.material.toLowerCase()}` : ""}
+                  className="absolute inset-0 size-full object-contain will-change-transform"
+                  fetchPriority={i === 0 ? "high" : "auto"}
+                  draggable={false}
+                />
+              </div>
+            ))}
           </div>
         </div>
 
-        {/* the frames: glass shading + the acetate itself, moving as one */}
-        <div
-          ref={specsRef}
-          className="absolute left-0 top-0 z-10 origin-top-left touch-none select-none will-change-transform"
-          style={{ width: 0, height: 0 }}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={withBase(GLASS)} alt="" draggable={false} className="absolute inset-0 size-full" />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={withBase(FRAME)}
-            alt=""
-            draggable={false}
-            className="absolute inset-0 size-full"
-            style={{ filter: "drop-shadow(0 22px 26px rgb(0 0 0 / 0.5))" }}
-          />
+        {/* headline */}
+        <div className="absolute inset-x-0 top-0 mx-auto max-w-[1440px] px-5 pt-[96px] lg:px-16 lg:pt-[150px]">
+          <p className="overline text-ink-3">Optika One · Tiranë</p>
+          <h1 className="mt-3 max-w-[560px] font-display text-[30px] font-semibold leading-[1.08] tracking-[-0.03em] text-ink sm:text-[40px] lg:text-[48px]">
+            Syze optike dhe syze dielli në Tiranë.
+          </h1>
         </div>
 
-        {/* how to use it */}
-        <div ref={hintRef} className="pointer-events-none absolute inset-x-0 top-[57%] z-20 md:top-[68%] flex justify-center opacity-0" style={{ transform: "translateY(6px)" }}>
-          <span className="flex items-center gap-2 rounded-full bg-white/12 px-4 py-2 text-[13px] font-medium text-white ring-1 ring-inset ring-white/25 backdrop-blur-md">
-            <MousePointer2 className="hidden size-4 [@media(pointer:fine)]:block" />
-            <Hand className="size-4 [@media(pointer:fine)]:hidden" />
-            <span className="hidden [@media(pointer:fine)]:inline">Lëviz mausin dhe shiko me syze</span>
-            <span className="[@media(pointer:fine)]:hidden">Tërhiqi syzet me gisht</span>
-          </span>
-        </div>
+        {/* the model on show */}
+        <div className="absolute inset-x-0 bottom-0 mx-auto flex max-w-[1440px] items-end justify-between gap-6 px-5 pb-7 lg:px-16 lg:pb-12">
+          <div className="relative h-[132px] w-full max-w-[420px] lg:h-[150px]">
+            {SHOW.map((s, i) => (
+              <div key={s.slug} data-info className="absolute inset-x-0 bottom-0">
+                <p className="font-mono text-[11px] font-medium tracking-[0.16em] text-ink-3">
+                  {String(i + 1).padStart(2, "0")} / {String(N).padStart(2, "0")} · {s.kind.toUpperCase()}
+                </p>
+                <p className="mt-2 font-display text-[28px] font-semibold leading-none tracking-[-0.025em] text-ink lg:text-[36px]">{s.p.name}</p>
+                <div className="mt-4 flex items-center gap-5">
+                  <span className="font-display text-[20px] font-semibold text-ink lg:text-[22px]">{eur(s.p.price)}</span>
+                  <span className="text-[14px] text-ink-3">{s.p.material}</span>
+                  <Link
+                    href={`/koleksioni/${s.p.slug}`}
+                    tabIndex={i === 0 ? 0 : -1}
+                    className="group ml-auto flex items-center gap-2 rounded-full bg-ink py-2.5 pl-4 pr-3 text-[14px] font-medium text-white transition hover:bg-brand lg:ml-2"
+                  >
+                    Shiko modelin <ArrowUpRight className="size-4 transition group-hover:rotate-45" />
+                  </Link>
+                </div>
+              </div>
+            ))}
+          </div>
 
-        {/* copy + actions: always sharp, the first thing a visitor reads */}
-        <div ref={uiRef} className="absolute inset-x-0 bottom-0 z-20">
-          <div className="mx-auto flex max-w-[1440px] flex-col gap-4 px-5 pb-6 sm:gap-5 sm:pb-9 lg:flex-row lg:items-end lg:justify-between lg:px-16 lg:pb-12">
-            <div className="max-w-[560px]">
-              <p className="overline flex items-center gap-2.5 text-white/70">
-                <span className="size-1.5 rounded-full bg-whatsapp" /> Optikë në qendër të Tiranës
-              </p>
-              <h1 className="mt-2.5 font-display text-[20px] font-semibold leading-[1.22] tracking-[-0.015em] text-white sm:mt-3 sm:text-[26px]">
-                Syze optike, syze dielli dhe kontroll shikimi në Tiranë
-              </h1>
-              <p className="mt-1.5 text-[14px] text-white/70 sm:mt-2 sm:text-[15px]">Optometrist i licencuar · syze gati për 48 orë</p>
-            </div>
-            <div className="grid grid-cols-2 gap-3 sm:flex">
-              <Button href="/koleksioni" className="!h-[52px] !px-4 !text-[15px] sm:!px-6 sm:!text-[16px]">
-                Shiko syzet <ArrowRight className="size-[18px]" />
-              </Button>
-              <Button href="#rezervo" variant="ghost-light" className="!h-[52px] !px-4 !text-[15px] backdrop-blur-md sm:!px-6 sm:!text-[16px]">
-                Rezervo kontrollin
-              </Button>
+          {/* the four models: where you are, and a shortcut to each */}
+          <div className="hidden w-[260px] shrink-0 lg:block">
+            <ol className="flex flex-col">
+              {SHOW.map((s, i) => (
+                <li key={s.slug}>
+                  <button
+                    data-mark
+                    data-on={i === 0 ? "" : undefined}
+                    onClick={() => go(i)}
+                    className="group flex w-full items-center justify-between border-t border-ink/10 py-2.5 text-left text-[14px] text-ink-3 transition hover:text-ink data-[on]:text-ink"
+                  >
+                    <span className="flex items-center gap-3">
+                      <span className="font-mono text-[11px]">{String(i + 1).padStart(2, "0")}</span>
+                      {s.p.name}
+                    </span>
+                    <ArrowRight className="size-4 -translate-x-1 opacity-0 transition group-hover:translate-x-0 group-hover:opacity-100 group-data-[on]:translate-x-0 group-data-[on]:opacity-100" />
+                  </button>
+                </li>
+              ))}
+            </ol>
+            <div className="mt-3 h-[2px] overflow-hidden rounded-full bg-ink/10">
+              <div ref={barRef} className="h-full origin-left bg-ink" style={{ transform: "scaleX(0)" }} />
             </div>
           </div>
         </div>
+      </div>
 
-        <div ref={dimRef} className="pointer-events-none absolute inset-0 z-40 bg-black" style={{ opacity: 0 }} />
-      </div>
-      </div>
+      {/* the last model on its way to the shop (fixed, above the page while it flies) */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        ref={flyerRef}
+        src={withBase(SHOW[N - 1].p.img)}
+        alt=""
+        aria-hidden
+        className="pointer-events-none fixed left-0 top-0 z-40 origin-top-left drop-shadow-[0_24px_28px_rgb(16_24_40/0.22)] will-change-transform"
+        style={{ visibility: "hidden" }}
+      />
     </section>
   );
 }
