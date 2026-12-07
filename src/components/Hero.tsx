@@ -1,98 +1,57 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import Image from "next/image";
+import Link from "next/link";
 import gsap from "gsap";
-import { ArrowDown, Hand } from "lucide-react";
-import { HERO_LINES, WA_HELLO, waLink } from "@/lib/data";
+import { ArrowRight, ArrowUpRight, Hand, Star } from "lucide-react";
+import { HERO_LINES } from "@/lib/data";
+import { PRODUCTS, eur } from "@/lib/catalog";
 import { Button } from "./ui";
 
-type Line = { text: string; size: number; ls: number; top: number; blur: number; acuity: string };
-type Pt = { x: number; y: number };
-type Cfg = {
-  mobile: boolean;
-  W: number;
-  H: number;
-  D: number; // lens diameter
-  M: number; // lens magnification
-  rim: number;
-  lines: Line[];
-  stops: Pt[]; // the lens tour, one stop per line
-  rest: Pt;
-  caption: { text: string; top: number; size: number };
-  labels: { inset: number; size: number };
-  sticker: { left: number; top: number; size: number; font: number };
-  handle: { w: number; h: number; font: number };
-  maxY: number; // lowest lens centre, so it never sits on the row below the chart
-};
+/* ---------- the eye chart: one composition, scaled to its card on every screen ---------- */
+const W = 560;
+const H = 650;
+const K = 0.6;
+const LINES = HERO_LINES.map((l) => ({
+  ...l,
+  size: +(l.size * K).toFixed(2),
+  top: Math.round(40 + (l.top - 150) * 0.92),
+  blur: +(l.blur * 0.8).toFixed(2),
+}));
+type Line = (typeof LINES)[number];
+const mid = (i: number) => Math.round(LINES[i].top + LINES[i].size * 0.62);
 
-/* ---------- desktop: the approved 1440 × 900 composition ---------- */
-// the chart's own height; the copy + buttons row follows it in the normal flow (one H1 for every screen)
-const CHART_H = 800;
-const DESKTOP: Cfg = {
-  mobile: false,
-  W: 1440,
-  H: 900,
-  D: 234,
-  M: 1.25,
-  rim: 7,
-  lines: HERO_LINES,
-  stops: [
-    { x: 640, y: 222 },
-    { x: 800, y: 372 },
-    { x: 650, y: 483 },
-    { x: 800, y: 570 },
-    { x: 650, y: 636 },
-    { x: 600, y: 688 },
-    { x: 760, y: 722 },
-    { x: 836, y: 640 },
-  ],
-  rest: { x: 836, y: 640 },
-  caption: { text: "TABELA E SHIKIMIT  ·  KAP LUPËN DHE LEXO RRESHTAT", top: 116, size: 12 },
-  labels: { inset: 64, size: 12 },
-  sticker: { left: 994, top: 182, size: 110, font: 14.6 },
-  handle: { w: 96, h: 30, font: 10.2 },
-  maxY: 650,
-};
+type Lens = { D: number; M: number; rim: number; handle: { w: number; h: number; font: number } };
+const LENS_DESKTOP: Lens = { D: 206, M: 1.45, rim: 6, handle: { w: 84, h: 27, font: 9.6 } };
+const LENS_PHONE: Lens = { D: 220, M: 1.45, rim: 7, handle: { w: 88, h: 28, font: 10 } };
 
-/* ---------- phone: same chart, re-set for a 390 px screen ---------- */
-const K = 0.52;
-const MW = 390;
-const mx = (x: number) => Math.round(MW / 2 + (x - 720) * K);
-const my = (y: number) => Math.round(46 + (y - 150) * K);
-const MOBILE: Cfg = {
-  mobile: true,
-  W: MW,
-  H: 405,
-  D: 140,
-  M: 1.4,
-  rim: 5,
-  lines: HERO_LINES.map((l) => ({ ...l, size: +(l.size * K).toFixed(2), top: my(l.top), blur: l.blur * 0.6 })),
-  stops: DESKTOP.stops.map((s) => ({ x: mx(s.x), y: my(s.y) })),
-  rest: { x: mx(836), y: my(640) },
-  caption: { text: "TABELA E SHIKIMIT  ·  KAP LUPËN", top: 14, size: 9.5 },
-  labels: { inset: 12, size: 9 },
-  sticker: { left: 302, top: 30, size: 70, font: 9.6 },
-  handle: { w: 62, h: 21, font: 7.2 },
-  maxY: 405 - 52,
-};
+// one calm reading pass down the chart, then it rests on the small print
+const PASS = [
+  { x: 330, y: mid(1) },
+  { x: 230, y: mid(2) },
+  { x: 340, y: mid(3) },
+  { x: 236, y: mid(4) },
+];
+const REST = { x: 330, y: mid(4) + 10 };
+const MAX_Y = 560; // the lowest lens centre: the bestseller tag sits under the chart's corner
 
-function ChartLines({ lines, sharp = false }: { lines: Line[]; sharp?: boolean }) {
+const BEST = PRODUCTS.find((p) => p.slug === "pilot-titan")!;
+
+function ChartLines({ sharp = false }: { sharp?: boolean }) {
   return (
     <>
-      {lines.map((l, i) => (
+      {LINES.map((l: Line, i) => (
         <div
           key={l.text}
-          data-line
-          className={`absolute inset-x-0 text-center font-display font-semibold leading-[1.25] whitespace-nowrap text-ink select-none ${
-            sharp ? "" : "hero-line"
-          }`}
+          className={`absolute inset-x-0 text-center font-display font-semibold leading-[1.25] whitespace-nowrap text-ink select-none ${sharp ? "" : "hero-line"}`}
           style={
             {
               top: l.top,
               fontSize: l.size,
               letterSpacing: `${l.ls}em`,
               "--b": sharp ? "0px" : `${l.blur}px`,
-              animationDelay: sharp ? undefined : `${0.15 + i * 0.12}s`,
+              animationDelay: sharp ? undefined : `${0.35 + i * 0.1}s`,
             } as CSSProperties
           }
         >
@@ -103,75 +62,10 @@ function ChartLines({ lines, sharp = false }: { lines: Line[]; sharp?: boolean }
   );
 }
 
-/* caption, row numbers, letters and the sticker: drawn once on the page and once, sharp, inside the lens */
-function ChartDecor({ cfg, sharp = false }: { cfg: Cfg; sharp?: boolean }) {
-  const anim = (c: string) => (sharp ? "" : c);
-  const stickerFace = (
-    <span
-      className={`rotate-[12deg] text-center font-display font-semibold leading-[1.05] ${sharp ? "" : "transition-transform duration-700 group-hover:rotate-0"}`}
-      style={{ fontSize: cfg.sticker.font }}
-    >
-      Testo
-      <br />
-      shikimin
-      <br />
-      falas
-    </span>
-  );
-  const stickerCls = "grid place-items-center rounded-full bg-brand text-white shadow-[0_18px_40px_rgb(1_53_166/0.35)]";
-  return (
-    <>
-      <p
-        className={`${anim("hero-side")} absolute inset-x-0 text-center font-mono font-medium whitespace-pre text-ink-3`}
-        style={{ top: cfg.caption.top, fontSize: cfg.caption.size, letterSpacing: cfg.mobile ? "0.12em" : "0.18em" }}
-      >
-        {cfg.caption.text}
-      </p>
-
-      {/* row numbers + acuity */}
-      {cfg.lines.map((l, i) => (
-        <div
-          key={l.acuity}
-          className={`${anim("hero-side")} absolute flex justify-between font-mono text-ink-3`}
-          style={{
-            top: l.top + l.size * 0.62 - cfg.labels.size * 0.6,
-            left: cfg.labels.inset,
-            right: cfg.labels.inset,
-            fontSize: cfg.labels.size,
-            animationDelay: sharp ? undefined : `${0.6 + i * 0.04}s`,
-          }}
-        >
-          <span>{String(i + 1).padStart(2, "0")}</span>
-          <span>{l.acuity}</span>
-        </div>
-      ))}
-
-      <div className="absolute inset-0">
-        <ChartLines lines={cfg.lines} sharp={sharp} />
-      </div>
-
-      {/* sticker (desktop: on a phone the header's Rezervo does this job) */}
-      {!cfg.mobile && (
-        <div className={`${anim("hero-sticker")} absolute z-10`} style={{ left: cfg.sticker.left, top: cfg.sticker.top }}>
-          {sharp ? (
-            <div className={stickerCls} style={{ width: cfg.sticker.size, height: cfg.sticker.size }}>
-              {stickerFace}
-            </div>
-          ) : (
-            <a href="#rezervo" className={`group ${stickerCls} transition-transform duration-300 hover:scale-105`} style={{ width: cfg.sticker.size, height: cfg.sticker.size }}>
-              {stickerFace}
-            </a>
-          )}
-        </div>
-      )}
-    </>
-  );
-}
-
 function useIsDesktop() {
   const [v, setV] = useState<boolean | null>(null);
   useEffect(() => {
-    const mq = window.matchMedia("(min-width: 768px)");
+    const mq = window.matchMedia("(min-width: 1024px)");
     const f = () => setV(mq.matches);
     f();
     mq.addEventListener("change", f);
@@ -180,38 +74,32 @@ function useIsDesktop() {
   return v;
 }
 
-function HeroStage({ cfg, active, className = "" }: { cfg: Cfg; active: boolean; className?: string }) {
-  const { W, H, D, M } = cfg;
+function ChartStage({ lens: L, active }: { lens: Lens; active: boolean }) {
+  const { D, M } = L;
   const R = D / 2;
   const wrapRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const lensRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
-  const hintRef = useRef<HTMLDivElement>(null);
-    const [scale, setScale] = useState(1);
+  const [scale, setScale] = useState(0.893);
 
   useLayoutEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(([e]) => {
-      const w = e.contentRect.width;
-      if (w) setScale(cfg.mobile ? w / W : Math.min(1, w / W));
-    });
+    const ro = new ResizeObserver(([e]) => e.contentRect.width && setScale(e.contentRect.width / W));
     ro.observe(el);
     return () => ro.disconnect();
-  }, [W, cfg.mobile]);
+  }, []);
 
   useEffect(() => {
     if (!active) return;
     const stage = stageRef.current;
     const lens = lensRef.current;
     const inner = innerRef.current;
-    const hint = hintRef.current;
     if (!stage || !lens || !inner) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const STOPS = cfg.stops;
 
-    const p = { x: cfg.rest.x, y: cfg.rest.y, z: 0 };
+    const p = { x: REST.x, y: REST.y, z: 0 };
     const apply = () => {
       lens.style.transform = `translate(${p.x - R}px, ${p.y - R}px) scale(${p.z})`;
       inner.style.transform = `translate(${R - p.x * M}px, ${R - p.y * M}px) scale(${M})`;
@@ -219,8 +107,6 @@ function HeroStage({ cfg, active, className = "" }: { cfg: Cfg; active: boolean;
     apply();
     gsap.ticker.add(apply);
 
-    // one calm reading pass down the chart (lines 2–5), then the lens settles and stays put
-    const PASS = STOPS.slice(1, 5);
     let idx = 0;
     let touring = false;
     let used = false;
@@ -232,72 +118,53 @@ function HeroStage({ cfg, active, className = "" }: { cfg: Cfg; active: boolean;
       if (!touring) return;
       if (idx >= PASS.length) {
         touring = false;
-        gsap.to(p, { x: cfg.rest.x, y: cfg.rest.y, duration: 1.6, ease: "power2.inOut" });
+        gsap.to(p, { x: REST.x, y: REST.y, duration: 1.5, ease: "power2.inOut" });
         return;
       }
-      const s = PASS[idx];
       gsap.to(p, {
-        x: s.x,
-        y: s.y,
-        duration: 1.5,
+        ...PASS[idx],
+        duration: 1.4,
         ease: "power2.inOut",
         onComplete: () => {
           idx++;
-          resumeTimer = setTimeout(step, 700);
+          resumeTimer = setTimeout(step, 650);
         },
       });
-    };
-    const startTour = () => {
-      if (reduce || touring || used || drag) return;
-      touring = true;
-      step();
     };
     const stopTour = () => {
       touring = false;
       clearTimeout(resumeTimer);
+      clearTimeout(startTimer);
       gsap.killTweensOf(p);
       gsap.to(p, { z: 1, duration: 0.25 });
     };
 
-
-    const from = cfg.mobile ? { y: 8 } : { x: -16 };
-    // the tag only exists on phones (under the chart); on desktop the caption and the grab cursor say it
-    const showHint = () => hint && !used && gsap.to(hint, { opacity: 1, x: 0, y: 0, duration: 0.45, ease: "power3.out", overwrite: true });
-    const hideHint = () => hint && gsap.to(hint, { opacity: 0, ...from, duration: 0.25, overwrite: true });
-    if (hint) gsap.set(hint, from);
-
-    // lens appears, says it can be moved, then reads the chart once
+    // the lens comes in once the chart has settled, reads it once, then rests
     gsap.to(p, {
       z: 1,
       duration: 0.6,
       ease: "power3.out",
-      delay: 1.4,
+      delay: 1.3,
       onComplete: () => {
-        showHint();
         startTimer = setTimeout(() => {
-          // desktop: the tag rides on the lens, so it goes before the lens moves; on a phone it sits still under the chart
-          if (!cfg.mobile) hideHint();
-          startTour();
-        }, 2200);
+          if (reduce || used || drag) return;
+          touring = true;
+          step();
+        }, 900);
       },
     });
 
-    // hovering the lens pauses it, so it's easy to catch (mouse only)
     const onEnter = (e: PointerEvent) => {
       if (e.pointerType === "touch" || drag) return;
-      clearTimeout(resumeTimer);
       if (touring) stopTour();
       clearTimeout(startTimer);
       gsap.to(p, { z: 1.04, duration: 0.25, ease: "power2.out" });
-      showHint();
     };
-    const onLeaveLens = (e: PointerEvent) => {
+    const onLeave = (e: PointerEvent) => {
       if (e.pointerType === "touch" || drag) return;
       gsap.to(p, { z: 1, duration: 0.3 });
-      hideHint();
     };
 
-    // drag & drop — once dropped, it stays where it was left
     const toStage = (e: PointerEvent) => {
       const r = stage.getBoundingClientRect();
       const k = r.width / W;
@@ -307,8 +174,7 @@ function HeroStage({ cfg, active, className = "" }: { cfg: Cfg; active: boolean;
       if (e.button !== 0) return;
       e.preventDefault();
       stopTour();
-      clearTimeout(resumeTimer);
-      clearTimeout(startTimer);
+      used = true;
       const s = toStage(e);
       drag = { id: e.pointerId, dx: s.x - p.x, dy: s.y - p.y };
       try {
@@ -316,16 +182,12 @@ function HeroStage({ cfg, active, className = "" }: { cfg: Cfg; active: boolean;
       } catch {}
       lens.style.cursor = "grabbing";
       gsap.to(p, { z: 1.04, duration: 0.2, ease: "power2.out" });
-      if (!used) {
-        used = true;
-        hideHint();
-      }
     };
     const onMove = (e: PointerEvent) => {
       if (!drag || e.pointerId !== drag.id) return;
       const s = toStage(e);
-      const x = Math.max(R * 0.6, Math.min(W - R * 0.6, s.x - drag.dx));
-      const y = Math.max(R * 0.75, Math.min(cfg.maxY, s.y - drag.dy));
+      const x = Math.max(R * 0.8, Math.min(W - R * 0.8, s.x - drag.dx));
+      const y = Math.max(R * 0.6, Math.min(MAX_Y, s.y - drag.dy));
       gsap.to(p, { x, y, duration: 0.12, ease: "power2.out", overwrite: "auto" });
     };
     const onUp = (e: PointerEvent) => {
@@ -339,40 +201,32 @@ function HeroStage({ cfg, active, className = "" }: { cfg: Cfg; active: boolean;
     };
     lens.addEventListener("pointerdown", onDown);
     lens.addEventListener("pointerenter", onEnter);
-    lens.addEventListener("pointerleave", onLeaveLens);
+    lens.addEventListener("pointerleave", onLeave);
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
     window.addEventListener("pointercancel", onUp);
 
     return () => {
       gsap.ticker.remove(apply);
-      gsap.killTweensOf(hint ? [p, hint] : [p]);
+      gsap.killTweensOf(p);
       clearTimeout(resumeTimer);
       clearTimeout(startTimer);
       lens.removeEventListener("pointerdown", onDown);
       lens.removeEventListener("pointerenter", onEnter);
-      lens.removeEventListener("pointerleave", onLeaveLens);
+      lens.removeEventListener("pointerleave", onLeave);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
       p.z = 0;
       apply();
     };
-  }, [active, cfg, R, W, H, M]);
-
-  const hintPill = (
-    <span className="flex items-center gap-2 whitespace-nowrap rounded-full bg-brand py-[10px] pl-3 pr-4 text-[15px] font-semibold text-white shadow-[0_12px_26px_rgb(1_53_166/0.35)]">
-      <Hand className="size-[18px]" strokeWidth={2.2} />
-      {cfg.mobile ? "Tërhiqe lupën me gisht" : "Tërhiqe lupën"}
-    </span>
-  );
+  }, [active, R, M]);
 
   return (
-    <div ref={wrapRef} className={`relative mx-auto w-full ${cfg.mobile ? "" : "max-w-[1440px]"} ${className}`} style={{ height: (cfg.mobile ? H + 58 : CHART_H) * scale }}>
+    <div ref={wrapRef} className="relative w-full" style={{ height: H * scale }}>
       <div ref={stageRef} className="absolute left-0 top-0 origin-top-left" style={{ width: W, height: H, transform: `scale(${scale})` }}>
-        <ChartDecor cfg={cfg} />
+        <ChartLines />
 
-        {/* the lens */}
         <div
           ref={lensRef}
           data-hero-lens
@@ -381,74 +235,121 @@ function HeroStage({ cfg, active, className = "" }: { cfg: Cfg; active: boolean;
           className="absolute left-0 top-0 z-20 cursor-grab touch-none select-none will-change-transform"
           style={{ width: D, height: D, transform: "scale(0)" }}
         >
-          {/* handle */}
           <div
             className="absolute flex items-center justify-center bg-ink font-mono font-medium text-white shadow-[0_10px_24px_rgb(16_24_40/0.25)]"
             style={{
               left: R,
               top: R,
-              width: cfg.handle.w,
-              height: cfg.handle.h,
-              fontSize: cfg.handle.font,
-              borderRadius: cfg.handle.h * 0.4,
+              width: L.handle.w,
+              height: L.handle.h,
+              fontSize: L.handle.font,
+              borderRadius: L.handle.h * 0.4,
               transformOrigin: "0 50%",
-              transform: `translateY(-50%) rotate(45deg) translateX(${R - cfg.rim * 1.7}px)`,
+              transform: `translateY(-50%) rotate(45deg) translateX(${R - L.rim * 1.7}px)`,
             }}
           >
-            <span style={{ paddingLeft: cfg.handle.h * 0.66 }}>−1.25 D</span>
+            <span style={{ paddingLeft: L.handle.h * 0.66 }}>−1.25 D</span>
           </div>
           <div
             className="absolute inset-0 overflow-hidden rounded-full"
             style={{
               background: "radial-gradient(circle at 50% 50%, #ffffff 0%, #ffffff 60%, #eef1fb 100%)",
-              boxShadow: "0 30px 60px rgb(16 24 40 / 0.22), inset 0 0 28px rgb(1 53 166 / 0.10)",
+              boxShadow: "0 24px 50px rgb(16 24 40 / 0.22), inset 0 0 24px rgb(1 53 166 / 0.10)",
             }}
           >
             <div ref={innerRef} className="absolute left-0 top-0 origin-top-left" style={{ width: W, height: H }}>
-              <ChartDecor cfg={cfg} sharp />
+              <ChartLines sharp />
             </div>
-            <div className="absolute left-[18%] top-[10%] h-[34%] w-[46%] -rotate-[24deg] rounded-full bg-white/45 blur-[14px]" />
+            <div className="absolute left-[18%] top-[10%] h-[34%] w-[46%] -rotate-[24deg] rounded-full bg-white/45 blur-[12px]" />
           </div>
-          <div className="absolute inset-0 rounded-full border-ink" style={{ borderWidth: cfg.rim }} />
+          <div className="absolute inset-0 rounded-full border-ink" style={{ borderWidth: L.rim }} />
         </div>
-
-        {/* phone: the tag sits under the chart, out of the lens' way */}
-        {cfg.mobile && (
-          <div ref={hintRef} data-hero-lens-hint className="pointer-events-none absolute inset-x-0 flex justify-center opacity-0" style={{ top: H + 6 }}>
-            <span className="origin-top scale-[0.86]">{hintPill}</span>
-          </div>
-        )}
-
       </div>
     </div>
   );
 }
 
+function BestTag({ className = "" }: { className?: string }) {
+  return (
+    <Link
+      href={`/koleksioni/${BEST.slug}`}
+      className={`group flex items-center gap-4 rounded-[20px] bg-white p-3 pr-4 shadow-[0_20px_44px_-12px_rgb(16_24_40/0.28)] ring-1 ring-line transition hover:-translate-y-0.5 hover:shadow-[0_26px_50px_-12px_rgb(16_24_40/0.32)] ${className}`}
+    >
+      <span className="relative h-[60px] w-[84px] shrink-0 overflow-hidden rounded-[12px] bg-subtle">
+        <Image src={BEST.img} alt="" fill sizes="84px" className="object-contain p-1.5" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-mono text-[10px] font-medium tracking-[0.16em] text-brand">MË E SHITURA</span>
+        <span className="mt-1 block font-display text-[16px] font-semibold leading-tight text-ink">{BEST.name}</span>
+        <span className="mt-0.5 block text-[13px] text-ink-3">
+          {eur(BEST.price)} · {BEST.material}
+        </span>
+      </span>
+      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-subtle text-ink transition group-hover:bg-brand group-hover:text-white">
+        <ArrowUpRight className="size-4" />
+      </span>
+    </Link>
+  );
+}
+
+const TRUST = [
+  { big: "4.9", small: "312 vlerësime", stars: true },
+  { big: "48 orë", small: "syze gati me numër" },
+  { big: "1 vit", small: "garanci për thyerje" },
+];
+
 export default function Hero() {
   const desktop = useIsDesktop();
   return (
-    <section id="top" className="relative overflow-hidden bg-white pt-[76px] md:pt-[88px] lg:pt-0">
-      <HeroStage cfg={DESKTOP} active={desktop === true} className="hidden md:block" />
-      <HeroStage cfg={MOBILE} active={desktop === false} className="md:hidden" />
-
-      {/* copy + actions: under the chart on every screen */}
-      <div className="relative z-10 mx-auto flex max-w-[1440px] flex-col gap-5 px-5 pb-12 pt-4 lg:flex-row lg:items-center lg:justify-between lg:px-16 lg:pb-12 lg:pt-0">
-        <div className="lg:w-[540px]">
-          <h1 className="font-display text-[22px] font-semibold leading-[1.25] tracking-[-0.015em] text-ink sm:text-[24px] lg:text-[19px] lg:leading-[1.3] lg:tracking-[-0.01em]">
-            Syze optike, syze dielli dhe kontroll shikimi në Tiranë
+    <section id="top" className="relative overflow-hidden bg-white">
+      <div className="mx-auto grid max-w-[1440px] items-center gap-12 px-5 pb-16 pt-[104px] sm:px-8 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-14 lg:px-16 lg:pb-20 lg:pt-[140px] xl:grid-cols-[minmax(0,1fr)_500px] 2xl:grid-cols-[minmax(0,1fr)_540px] 2xl:gap-20">
+        {/* copy */}
+        <div className="max-w-[640px]">
+          <p className="hero-up overline flex items-center gap-2.5 text-ink-3" style={{ animationDelay: "0.05s" }}>
+            <span className="size-1.5 rounded-full bg-brand" /> Optikë në qendër të Tiranës
+          </p>
+          <h1
+            className="hero-up mt-5 font-display text-[40px] font-semibold leading-[1.04] tracking-[-0.035em] text-ink sm:text-[52px] xl:text-[66px] 2xl:text-[72px]"
+            style={{ animationDelay: "0.12s" }}
+          >
+            Syze optike dhe syze dielli në Tiranë.
           </h1>
-          <p className="mt-2 text-[15px] leading-[1.5] text-ink-2 lg:mt-1 lg:text-[14px]">Optometrist i licencuar · syze gati për 48 orë</p>
+          <p className="hero-up mt-5 max-w-[500px] text-[17px] leading-[1.6] text-ink-2 lg:text-[18px]" style={{ animationDelay: "0.2s" }}>
+            Zgjidh kornizën online dhe provoje në dyqan. Kontrolli i shikimit me optometrist të licencuar është falas kur blen syze.
+          </p>
+          <div className="hero-up mt-8 grid grid-cols-2 gap-3 sm:flex" style={{ animationDelay: "0.28s" }}>
+            <Button href="/koleksioni" className="!h-[52px] !px-4 !text-[15px] sm:!px-6 sm:!text-[16px]">
+              Shiko syzet <ArrowRight className="size-[18px]" />
+            </Button>
+            <Button href="#rezervo" variant="secondary" className="!h-[52px] !px-4 !text-[15px] sm:!px-6 sm:!text-[16px]">
+              Rezervo kontrollin
+            </Button>
+          </div>
+          <dl className="hero-up mt-10 grid max-w-[520px] grid-cols-3 gap-4 border-t border-line pt-6 sm:gap-8" style={{ animationDelay: "0.36s" }}>
+            {TRUST.map((t) => (
+              <div key={t.big}>
+                <dt className="flex items-center gap-1.5 font-display text-[22px] font-semibold leading-none tracking-[-0.02em] text-ink sm:text-[26px]">
+                  {t.big}
+                  {t.stars && <Star className="size-4 fill-brand text-brand sm:size-[18px]" aria-label="yje" />}
+                </dt>
+                <dd className="mt-2 text-[13px] leading-snug text-ink-3 sm:text-[14px]">{t.small}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
-        <a href="#koleksioni" className="hidden items-center gap-3 font-mono text-[11px] font-medium tracking-[0.14em] text-ink-3 transition hover:text-ink lg:flex">
-          <ArrowDown className="size-4 animate-bounce" strokeWidth={1.5} /> SYZET NË DYQAN
-        </a>
-        <div className="grid grid-cols-2 gap-3 sm:flex">
-          <Button href="/koleksioni" className="!h-12 !px-4 !text-[15px] lg:!h-[44px] lg:!px-5 lg:!text-[14px]">
-            Shiko syzet
-          </Button>
-          <Button href={waLink(WA_HELLO)} variant="whatsapp" className="!h-12 !px-4 !text-[15px] lg:!h-[44px] lg:!px-5 lg:!text-[14px]">
-            Na shkruaj
-          </Button>
+
+        {/* the eye chart, with its lens */}
+        <div className="hero-up relative mx-auto w-full max-w-[460px] lg:max-w-none" style={{ animationDelay: "0.2s" }}>
+          <div className="rounded-[28px] bg-white shadow-[0_40px_90px_-40px_rgb(16_24_40/0.35)] ring-1 ring-line">
+            <div className="flex items-center justify-between px-5 pt-5 font-mono text-[10.5px] font-medium tracking-[0.16em] text-ink-3 sm:px-6 sm:text-[11px]">
+              <span>TABELA E SHIKIMIT</span>
+              <span className="flex items-center gap-1.5 text-ink-2">
+                <Hand className="size-3.5" strokeWidth={2} /> TËRHIQE LUPËN
+              </span>
+            </div>
+            <ChartStage key={desktop === false ? "phone" : "desk"} lens={desktop === false ? LENS_PHONE : LENS_DESKTOP} active={desktop !== null} />
+          </div>
+          <BestTag className="relative z-10 mx-4 -mt-8 lg:absolute lg:-bottom-7 lg:-right-7 lg:mx-0 lg:mt-0 lg:w-[300px]" />
         </div>
       </div>
     </section>
