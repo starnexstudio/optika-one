@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { ArrowUpRight, Menu, Phone, X } from "lucide-react";
 import { Button } from "./ui";
 import { CONTACT, WA_HELLO, waLink } from "@/lib/data";
+import { withBase } from "@/lib/base";
 
 // every link works from any page: sections live on the home page, the catalogue has its own page
 const LINKS = [
@@ -104,7 +105,7 @@ export default function Header() {
             {LINKS.map((l) => (
               <a
                 key={l.id}
-                href={l.href}
+                href={withBase(l.href)}
                 className={`rounded-full px-[18px] py-[10px] text-[14px] font-medium transition ${
                   active === l.id ? "bg-white text-ink shadow-[0_2px_8px_rgb(16_24_40/0.08)]" : "text-ink-2 hover:text-ink"
                 }`}
@@ -144,7 +145,7 @@ export default function Header() {
           {MOBILE_LINKS.map((l, i) => (
             <a
               key={l.id}
-              href={l.href}
+              href={withBase(l.href)}
               onClick={() => setOpen(false)}
               tabIndex={open ? 0 : -1}
               className="flex items-baseline gap-4 border-b border-line py-[14px] transition-[transform,opacity] duration-500"

@@ -3,6 +3,7 @@ import { ArrowUpRight } from "lucide-react";
 import { CONTACT, WA_HELLO, waLink } from "@/lib/data";
 import { Logo } from "./Header";
 import { Button, Reveal } from "./ui";
+import { withBase } from "@/lib/base";
 
 const NAV = [
   ["Koleksioni", "/koleksioni"],
@@ -78,7 +79,7 @@ export default function Visit() {
           <Logo light />
           <nav className="flex flex-wrap gap-x-7 gap-y-2 text-[15px] text-white/80">
             {NAV.map(([l, h]) => (
-              <a key={l} href={h} className="transition hover:text-white">
+              <a key={l} href={withBase(h)} className="transition hover:text-white">
                 {l}
               </a>
             ))}
