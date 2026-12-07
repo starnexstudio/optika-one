@@ -60,11 +60,22 @@ export default function Header() {
   const onHome = path === "/";
   const [active, setActive] = useState(onHome ? "" : path.startsWith("/koleksioni") ? "koleksioni" : "");
   const [open, setOpen] = useState(false);
+  // over the hero photo the header is light on dark; past it, the usual white bar
+  const [overHero, setOverHero] = useState(onHome);
   // inner pages have no hero behind the header: keep it compact and solid from the start
   const solid = scrolled || !onHome;
+  const dark = overHero && !open;
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
+    const onScroll = () => {
+      setScrolled(window.scrollY > 24);
+      const hero = onHome ? document.getElementById("top") : null;
+      if (!hero) return setOverHero(false);
+      // dark photo until the hero's white "counter" covers the screen (Hero.tsx: from ~75 % of its scroll)
+      const r = hero.getBoundingClientRect();
+      const p = -r.top / Math.max(1, hero.offsetHeight - window.innerHeight);
+      setOverHero(r.bottom > 90 && p < 0.75);
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     const io = new IntersectionObserver(
@@ -94,7 +105,15 @@ export default function Header() {
     <>
       <header
         className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${
-          solid || open ? "bg-white/90 shadow-[0_1px_0_rgb(16_24_40/0.06)] backdrop-blur-xl" : "bg-white/0"
+          open
+            ? "bg-white"
+            : dark
+              ? scrolled
+                ? "bg-[rgb(8_12_24/0.35)] backdrop-blur-xl"
+                : "bg-transparent"
+              : solid
+                ? "bg-white/90 shadow-[0_1px_0_rgb(16_24_40/0.06)] backdrop-blur-xl"
+                : "bg-white/0"
         }`}
       >
         <div
@@ -102,14 +121,22 @@ export default function Header() {
             solid ? "h-[64px] lg:h-[76px]" : "h-[72px] lg:h-[120px]"
           }`}
         >
-          <Logo />
-          <nav className="hidden items-center gap-1 rounded-full bg-subtle p-[6px] ring-1 ring-line/70 lg:flex">
+          <Logo light={dark} />
+          <nav
+            className={`hidden items-center gap-1 rounded-full p-[6px] ring-1 transition-colors lg:flex ${
+              dark ? "bg-white/10 ring-white/15 backdrop-blur-md" : "bg-subtle ring-line/70"
+            }`}
+          >
             {LINKS.map((l) => (
               <a
                 key={l.id}
                 href={withBase(l.href)}
                 className={`rounded-full px-[18px] py-[10px] text-[14px] font-medium transition ${
-                  active === l.id ? "bg-white text-ink shadow-[0_2px_8px_rgb(16_24_40/0.08)]" : "text-ink-2 hover:text-ink"
+                  dark
+                    ? "text-white/80 hover:text-white"
+                    : active === l.id
+                      ? "bg-white text-ink shadow-[0_2px_8px_rgb(16_24_40/0.08)]"
+                      : "text-ink-2 hover:text-ink"
                 }`}
               >
                 {l.label}
@@ -117,7 +144,7 @@ export default function Header() {
             ))}
           </nav>
           <div className="flex items-center gap-2 lg:gap-6">
-            <a href={`tel:${CONTACT.phoneHref}`} className="hidden text-[14px] font-medium text-ink-2 transition hover:text-ink xl:block">
+            <a href={`tel:${CONTACT.phoneHref}`} className={`hidden text-[14px] font-medium transition xl:block ${dark ? "text-white/80 hover:text-white" : "text-ink-2 hover:text-ink"}`}>
               {CONTACT.phone}
             </a>
             <Button href="/#rezervo" className="!h-10 !rounded-[12px] !px-4 text-[14px] lg:!h-[51px] lg:!rounded-[14px] lg:!px-6 lg:text-[16px]">
@@ -128,7 +155,9 @@ export default function Header() {
               onClick={() => setOpen((o) => !o)}
               aria-label={open ? "Mbyll menunë" : "Hap menunë"}
               aria-expanded={open}
-              className="grid size-10 place-items-center rounded-[12px] bg-subtle text-ink ring-1 ring-inset ring-line transition active:scale-95 lg:hidden"
+              className={`grid size-10 place-items-center rounded-[12px] ring-1 ring-inset transition active:scale-95 lg:hidden ${
+                dark ? "bg-white/10 text-white ring-white/20 backdrop-blur-md" : "bg-subtle text-ink ring-line"
+              }`}
             >
               {open ? <X className="size-5" /> : <Menu className="size-5" />}
             </button>
