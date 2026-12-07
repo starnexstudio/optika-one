@@ -47,7 +47,7 @@ export default function ProductCard({ p, priority = false }: { p: Product; prior
         <div className="absolute inset-x-[9%] inset-y-[18%] transition duration-700 ease-out group-hover:scale-[1.06]">
           <Image
             src={p.img}
-            alt={`${p.name}, ${SHAPES[p.shape].toLowerCase()} ${p.material.toLowerCase()}`}
+            alt={`Syze ${p.kind === "dielli" ? "dielli" : "optike"} ${p.name}, ${SHAPES[p.shape].toLowerCase()}, ${p.material.toLowerCase()}`}
             fill
             sizes="(min-width:1024px) 380px, 46vw"
             className={`object-contain drop-shadow-[0_14px_18px_rgb(16_24_40/0.16)] transition-opacity duration-500 ${alt ? "group-hover:opacity-0" : ""}`}

@@ -5,17 +5,40 @@ import Catalog from "@/components/catalog/Catalog";
 import Header from "@/components/Header";
 import Visit from "@/components/Visit";
 import { PRODUCTS } from "@/lib/catalog";
-
-export const metadata: Metadata = {
-  title: "Koleksioni — syze optike dhe dielli | Optika One",
-  description: "Korniza optike, syze dielli dhe syze për fëmijë. Provoji falas në dyqan, Rr. Myslym Shyri 24, Tiranë.",
-};
+import JsonLd from "@/components/seo/JsonLd";
+import { abs, breadcrumbLd, pageMeta } from "@/lib/site";
 
 const from = Math.min(...PRODUCTS.map((p) => p.price));
+
+export const metadata: Metadata = pageMeta({
+  title: "Syze optike dhe syze dielli në Tiranë — Koleksioni",
+  description: `${PRODUCTS.length} modele syzesh optike dhe dielli, nga €${from}: pilot, katrore, rrumbullakë, cat-eye. Shiko çmimet dhe provoji falas në dyqan, Rr. Myslym Shyri 24, Tiranë.`,
+  path: "/koleksioni/",
+});
 
 export default function Koleksioni() {
   return (
     <>
+      <JsonLd
+        data={[
+          {
+            "@context": "https://schema.org",
+            "@type": "CollectionPage",
+            name: "Koleksioni i syzeve",
+            url: abs("/koleksioni/"),
+            inLanguage: "sq",
+            mainEntity: {
+              "@type": "ItemList",
+              numberOfItems: PRODUCTS.length,
+              itemListElement: PRODUCTS.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: abs(`/koleksioni/${p.slug}/`), name: p.name })),
+            },
+          },
+          breadcrumbLd([
+            ["Kreu", "/"],
+            ["Koleksioni", "/koleksioni/"],
+          ]),
+        ]}
+      />
       <Header />
       <main className="pt-[64px] lg:pt-[76px]">
         <section className="mx-auto max-w-[1440px] px-5 pb-20 pt-8 lg:px-16 lg:pb-28 lg:pt-12">

@@ -7,6 +7,8 @@ import Visit from "@/components/Visit";
 import ProductCard from "@/components/catalog/ProductCard";
 import ProductView from "@/components/catalog/ProductView";
 import { PRODUCTS, SHAPES, bySlug, eur } from "@/lib/catalog";
+import JsonLd from "@/components/seo/JsonLd";
+import { OPTICIAN_ID, SITE, abs, breadcrumbLd, pageMeta } from "@/lib/site";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -18,10 +20,13 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = bySlug((await params).slug);
   if (!p) return {};
-  return {
-    title: `${p.name} — ${SHAPES[p.shape]}, ${p.material} | Optika One`,
-    description: `${p.blurb} ${eur(p.price)}. Provoje falas në dyqan, Rr. Myslym Shyri 24, Tiranë.`,
-  };
+  return pageMeta({
+    title: `${p.name} — syze ${p.kind === "dielli" ? "dielli" : "optike"} ${SHAPES[p.shape].toLowerCase()}, ${eur(p.price)}`,
+    description: `${p.blurb} ${SHAPES[p.shape]}, ${p.material.toLowerCase()}, ${p.size.join("–")} mm. ${eur(p.price)}, provë falas në dyqan, Rr. Myslym Shyri 24, Tiranë.`,
+    path: `/koleksioni/${p.slug}/`,
+    image: p.img,
+    imageAlt: `Syze ${p.kind === "dielli" ? "dielli" : "optike"} ${p.name}`,
+  });
 }
 
 const STEPS = [
@@ -41,6 +46,38 @@ export default async function ProductPage({ params }: Props) {
 
   return (
     <>
+      <JsonLd
+        data={[
+          {
+            "@context": "https://schema.org",
+            "@type": "Product",
+            name: p.name,
+            sku: p.code,
+            mpn: p.code,
+            description: p.blurb,
+            image: [abs(p.img), ...(p.life ? [abs(p.life.img)] : [])],
+            url: abs(`/koleksioni/${p.slug}/`),
+            brand: { "@type": "Brand", name: SITE.name },
+            category: p.kind === "dielli" ? "Syze dielli" : "Syze optike",
+            material: p.material,
+            color: p.colors.map((c) => c.name).join(", "),
+            offers: {
+              "@type": "Offer",
+              url: abs(`/koleksioni/${p.slug}/`),
+              priceCurrency: "EUR",
+              price: p.price.toFixed(2),
+              availability: "https://schema.org/InStoreOnly",
+              itemCondition: "https://schema.org/NewCondition",
+              seller: { "@id": OPTICIAN_ID },
+            },
+          },
+          breadcrumbLd([
+            ["Kreu", "/"],
+            ["Koleksioni", "/koleksioni/"],
+            [p.name, `/koleksioni/${p.slug}/`],
+          ]),
+        ]}
+      />
       <Header />
       <main className="pt-[64px] pb-24 lg:pb-0 lg:pt-[76px]">
         <section className="mx-auto max-w-[1440px] px-5 pb-16 pt-6 lg:px-16 lg:pb-24 lg:pt-10">

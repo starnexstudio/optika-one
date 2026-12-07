@@ -104,7 +104,16 @@ export default function FloatingLens() {
       }px;background:var(--color-page);`;
       const clones = src.map((el) => el.cloneNode(true) as HTMLElement);
       clones.forEach((c) => wrap.appendChild(c));
+      wrap.setAttribute("data-nosnippet", "");
       wrap.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
+      // the copy keeps the look but not the outline: headings become plain blocks
+      wrap.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6").forEach((h) => {
+        const d = document.createElement("div");
+        d.className = h.className;
+        d.style.cssText = h.style.cssText;
+        d.innerHTML = h.innerHTML;
+        h.replaceWith(d);
+      });
       wrap.querySelectorAll(".reveal").forEach((n) => n.classList.add("in"));
       // the hero's own lens never appears inside this one (and must not be mistaken for the real one)
       wrap.querySelectorAll<HTMLElement>("[data-hero-lens], [data-hero-lens-hint]").forEach((n) => {

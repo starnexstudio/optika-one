@@ -7,10 +7,18 @@ import Reviews from "@/components/Reviews";
 import Services from "@/components/Services";
 import Shop from "@/components/Shop";
 import Visit from "@/components/Visit";
+import JsonLd from "@/components/seo/JsonLd";
+import { SITE, abs, opticianLd } from "@/lib/site";
 
 export default function Home() {
   return (
     <>
+      <JsonLd
+        data={[
+          opticianLd(),
+          { "@context": "https://schema.org", "@type": "WebSite", name: SITE.name, url: abs("/"), inLanguage: "sq" },
+        ]}
+      />
       <Header />
       <main>
         <Hero />
