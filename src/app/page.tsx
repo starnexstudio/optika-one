@@ -3,9 +3,9 @@ import Finder from "@/components/Finder";
 import FloatingLens from "@/components/FloatingLens";
 import Header from "@/components/Header";
 import Hero from "@/components/Hero";
-import Lookbook from "@/components/Lookbook";
 import Reviews from "@/components/Reviews";
 import Services from "@/components/Services";
+import Shop from "@/components/Shop";
 import Visit from "@/components/Visit";
 
 export default function Home() {
@@ -14,7 +14,7 @@ export default function Home() {
       <Header />
       <main>
         <Hero />
-        <Lookbook />
+        <Shop />
         <Finder />
         <Services />
         <Reviews />

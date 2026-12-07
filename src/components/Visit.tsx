@@ -6,10 +6,10 @@ import { Button, Reveal } from "./ui";
 import { withBase } from "@/lib/base";
 
 const NAV = [
-  ["Koleksioni", "/koleksioni"],
+  ["Dyqani", "/koleksioni"],
+  ["Syze optike", "/koleksioni?lloji=optike"],
   ["Syze dielli", "/koleksioni?lloji=dielli"],
-  ["Kontrolli", "/#sherbimet"],
-  ["Gjej kornizën", "/#gjej-kornizen"],
+  ["Kontrolli i shikimit", "/#sherbimet"],
   ["Rezervo", "/#rezervo"],
 ];
 
@@ -21,9 +21,9 @@ export default function Visit() {
         <div className="mt-6 flex flex-col justify-between gap-10 lg:flex-row lg:items-end">
           <Reveal>
             <h2 className="font-display text-[46px] font-semibold leading-[0.98] tracking-[-0.04em] sm:text-[56px] lg:text-[96px]">
-              Rreshti i fundit
+              Na gjeni në
               <br />
-              është i yti.
+              qendër të Tiranës.
             </h2>
           </Reveal>
           <Reveal delay={0.1} className="flex flex-col gap-5 lg:items-end lg:pb-4">
@@ -84,17 +84,10 @@ export default function Visit() {
               </a>
             ))}
           </nav>
-          <div className="flex gap-3">
-            {["IG", "FB", "TT"].map((s) => (
-              <a key={s} href="#" aria-label={s} className="grid size-[38px] place-items-center rounded-full font-mono text-[11px] ring-1 ring-white/25 transition hover:bg-white hover:text-ink">
-                {s}
-              </a>
-            ))}
-          </div>
         </div>
         <div className="mt-6 flex flex-col justify-between gap-2 font-mono text-[11px] tracking-[0.18em] text-white/45 sm:flex-row">
-          <span>© 2026 OPTIKA ONE &nbsp;·&nbsp; PRIVATËSIA &nbsp;·&nbsp; KUSHTET</span>
-          <span>RRESHTI I FUNDIT: 20/20</span>
+          <span>© 2026 OPTIKA ONE &nbsp;·&nbsp; RR. MYSLYM SHYRI 24, TIRANË</span>
+          <span>E HËNË – E SHTUNË · 09:00 – 20:00</span>
         </div>
       </div>
       <p aria-hidden className="pointer-events-none mt-10 select-none whitespace-nowrap pb-6 text-center font-display text-[19vw] font-semibold leading-none tracking-[-0.02em] text-white/[0.06] lg:mt-14 lg:pb-8 lg:text-[clamp(120px,15vw,214px)]">

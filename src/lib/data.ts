@@ -20,7 +20,7 @@ export const HERO_LINES = [
   { text: "QË TË RRINË", size: 56.94, ls: 0.08, top: 539, blur: 1.3, acuity: "20/50" },
   { text: "VËRTET MIRË", size: 42.34, ls: 0.08, top: 612, blur: 2.0, acuity: "20/40" },
   { text: "KONTROLL SHIKIMI ÇDO DITË", size: 29.2, ls: 0.08, top: 668, blur: 2.5, acuity: "20/30" },
-  { text: "NËSE E LEXON KËTË, PRAPË EJA NJË HERË", size: 20.44, ls: 0.08, top: 709, blur: 2.6, acuity: "20/20" },
+  { text: "OPTOMETRIST I LICENCUAR NË TIRANË", size: 20.44, ls: 0.08, top: 709, blur: 2.6, acuity: "20/20" },
 ];
 
 export const LOOKBOOK = [

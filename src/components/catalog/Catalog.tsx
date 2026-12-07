@@ -14,7 +14,6 @@ const TABS = [
   { id: "te-gjitha", label: "Të gjitha" },
   { id: "optike", label: "Optike" },
   { id: "dielli", label: "Dielli" },
-  { id: "femije", label: "Fëmijë" },
   { id: "preferuarat", label: "Të preferuarat" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
@@ -85,9 +84,8 @@ export default function Catalog() {
 
   const list = useMemo(() => {
     let l = PRODUCTS.filter((p) => {
-      if (tab === "optike" && (p.kind !== "optike" || p.for === "femije")) return false;
+      if (tab === "optike" && p.kind !== "optike") return false;
       if (tab === "dielli" && p.kind !== "dielli") return false;
-      if (tab === "femije" && p.for !== "femije") return false;
       if (tab === "preferuarat" && !favs.includes(p.slug)) return false;
       if (shape && p.shape !== shape) return false;
       if (face && !p.faces.includes(face)) return false;
@@ -105,7 +103,7 @@ export default function Catalog() {
       ? PRODUCTS.length
       : t === "preferuarat"
         ? favs.length
-        : PRODUCTS.filter((p) => (t === "femije" ? p.for === "femije" : t === "dielli" ? p.kind === "dielli" : p.kind === "optike" && p.for !== "femije")).length;
+        : PRODUCTS.filter((p) => p.kind === (t === "dielli" ? "dielli" : "optike")).length;
 
   const active = [shape, face, who].filter(Boolean).length;
   const clear = () => {

@@ -426,11 +426,11 @@ function HeroStage({ cfg, active, className = "" }: { cfg: Cfg; active: boolean;
               Kontroll shikimi me optometrist të licencuar dhe syze gati brenda 48 orëve. Në qendër të Tiranës.
             </p>
             <a href="#koleksioni" className="flex items-center gap-3 font-mono text-[11px] font-medium tracking-[0.14em] text-ink-3 transition hover:text-ink">
-              <ArrowDown className="size-4 animate-bounce" strokeWidth={1.5} /> RRESHTI TJETËR: KOLEKSIONI
+              <ArrowDown className="size-4 animate-bounce" strokeWidth={1.5} /> SYZET NË DYQAN
             </a>
             <div className="flex gap-3">
-              <Button href="/koleksioni" variant="secondary" className="!h-[44px] !px-5 !text-[14px]">
-                Shiko koleksionin
+              <Button href="/koleksioni" className="!h-[44px] !px-5 !text-[14px]">
+                Shiko syzet
               </Button>
               <Button href={waLink(WA_HELLO)} variant="whatsapp" className="!h-[44px] !px-5 !text-[14px]">
                 Na shkruaj
@@ -456,8 +456,8 @@ export default function Hero() {
           Kontroll shikimi me optometrist të licencuar dhe syze gati brenda 48 orëve. Në qendër të Tiranës.
         </p>
         <div className="grid grid-cols-2 gap-3 sm:flex">
-          <Button href="/koleksioni" variant="secondary" className="!h-12 !px-4 !text-[15px]">
-            Shiko koleksionin
+          <Button href="/koleksioni" className="!h-12 !px-4 !text-[15px]">
+            Shiko syzet
           </Button>
           <Button href={waLink(WA_HELLO)} variant="whatsapp" className="!h-12 !px-4 !text-[15px]">
             Na shkruaj

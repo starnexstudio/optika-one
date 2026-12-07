@@ -90,7 +90,7 @@ export default function Reviews() {
           <div className="relative z-10 flex flex-col bg-white lg:pr-6">
             <Reveal>
               <h2 className="font-display text-[38px] font-semibold leading-[1.05] tracking-[-0.03em] lg:text-[50px]">
-                Ata që tani lexojnë rreshtin e fundit.
+                Çfarë thonë klientët tanë.
               </h2>
             </Reveal>
             <Reveal delay={0.1} className="mt-10 flex items-end gap-5 lg:mt-24">
@@ -122,9 +122,8 @@ export default function Reviews() {
             className="relative -mr-5 flex flex-col gap-2 lg:-mr-16 lg:-ml-10"
             style={{ maskImage: "linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent)", WebkitMaskImage: "linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent)" }}
           >
-            <Row items={REVIEWS.slice(0, 3)} dur={55} />
-            <Row items={[REVIEWS[3], REVIEWS[4], REVIEWS[5]]} dur={65} reverse />
-            <Row items={REVIEWS.slice(6)} dur={60} />
+            <Row items={REVIEWS.slice(0, 4)} dur={60} />
+            <Row items={REVIEWS.slice(4)} dur={70} reverse />
           </div>
         </div>
       </div>

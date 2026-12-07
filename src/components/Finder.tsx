@@ -119,7 +119,7 @@ export default function Finder() {
     >
       <div className="section mx-auto max-w-[1440px]">
         <div className="flex justify-between text-white/60">
-          <span className="overline">03 — Koleksioni &nbsp;·&nbsp; Gjej kornizën</span>
+          <span className="overline">03 — Gjej kornizën</span>
           <span className="overline hidden sm:block">Sugjerimi {face + 1} / 4</span>
         </div>
 

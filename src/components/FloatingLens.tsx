@@ -288,11 +288,10 @@ export default function FloatingLens() {
           setTimeout(() => docked && shown && !scrubbing && showHint(2600), 500);
         }
       }
-      // phones: step aside while the booking form or the footer is on screen, so the lens never covers fields or buttons
+      // step aside while the shop grid, the booking form or the footer is on screen, so the lens never covers fields or buttons
       const quiet =
-        small() &&
         docked &&
-        ["rezervo", "vizito"].some((id) => {
+        ["dyqani-modelet", "rezervo", "vizito"].some((id) => {
           const r = document.getElementById(id)?.getBoundingClientRect();
           return !!r && r.top < window.innerHeight * 0.75 && r.bottom > window.innerHeight * 0.25;
         });

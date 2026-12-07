@@ -11,18 +11,20 @@ import { withBase } from "@/lib/base";
 
 // every link works from any page: sections live on the home page, the catalogue has its own page
 const LINKS = [
-  { id: "koleksioni", label: "Koleksioni", href: "/koleksioni" },
+  { id: "koleksioni", label: "Dyqani", href: "/koleksioni" },
+  { id: "optike", label: "Syze optike", href: "/koleksioni?lloji=optike" },
+  { id: "dielli", label: "Syze dielli", href: "/koleksioni?lloji=dielli" },
   { id: "sherbimet", label: "Kontrolli i shikimit", href: "/#sherbimet" },
-  { id: "gjej-kornizen", label: "Gjej kornizën", href: "/#gjej-kornizen" },
   { id: "vizito", label: "Kontakt", href: "/#vizito" },
 ];
 
 // the phone menu lists every stop
 const MOBILE_LINKS = [
-  { id: "koleksioni", label: "Koleksioni", href: "/koleksioni" },
+  { id: "koleksioni", label: "Dyqani", href: "/koleksioni" },
+  { id: "optike", label: "Syze optike", href: "/koleksioni?lloji=optike" },
+  { id: "dielli", label: "Syze dielli", href: "/koleksioni?lloji=dielli" },
   { id: "gjej-kornizen", label: "Gjej kornizën", href: "/#gjej-kornizen" },
   { id: "sherbimet", label: "Kontrolli i shikimit", href: "/#sherbimet" },
-  { id: "klientet", label: "Vlerësimet", href: "/#klientet" },
   { id: "rezervo", label: "Rezervo një orar", href: "/#rezervo" },
   { id: "vizito", label: "Na vizito", href: "/#vizito" },
 ];

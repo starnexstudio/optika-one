@@ -96,7 +96,7 @@ export default function Booking() {
           </span>
         </div>
         <Reveal>
-          <h2 className="mt-4 font-display text-[48px] font-semibold leading-[1] tracking-[-0.035em] lg:text-[72px]">Receta jote fillon këtu.</h2>
+          <h2 className="mt-4 font-display text-[48px] font-semibold leading-[1] tracking-[-0.035em] lg:text-[72px]">Rezervo kontrollin e shikimit.</h2>
         </Reveal>
 
         <div className="mt-8 flex items-center gap-3 lg:mt-10 lg:gap-4">
