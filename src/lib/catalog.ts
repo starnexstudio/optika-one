@@ -315,6 +315,7 @@ export const PRODUCTS: Product[] = [
     colors: [
       { name: "E zezë", hex: "#121212" },
       { name: "Havana", hex: "#6B3B1E" },
+      { name: "Ulli", hex: "#4B5636" },
     ],
     size: [55, 19, 145],
     weight: 28,

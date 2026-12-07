@@ -26,15 +26,15 @@ const CATS = [
     href: "/koleksioni?lloji=optike",
     title: "Syze optike",
     meta: `${optike.length} modele · nga ${eur(from(optike))}`,
-    img: "/images/syze/panto.webp",
+    img: "/images/hero/panto.webp",
     alt: "Syze optike panto me kornizë mjalti",
   },
   {
     href: "/koleksioni?lloji=dielli",
     title: "Syze dielli",
     meta: `${dielli.length} modele · edhe me numër`,
-    img: "/images/syze/sunsquare.webp",
-    alt: "Syze dielli katrore me lente gri",
+    img: "/images/hero/sun.webp",
+    alt: "Syze dielli katrore ngjyrë ulli me lente gradient",
   },
 ];
 
