@@ -34,16 +34,17 @@ const smooth = (v: number) => v * v * (3 - 2 * v);
 
 function Headline({ sharp = false }: { sharp?: boolean }) {
   return (
-    <div className="absolute inset-x-0 top-[44%] -translate-y-1/2 px-5 text-center" aria-hidden="true">
+    <div className="absolute inset-x-0 top-[40%] -translate-y-1/2 px-5 text-center md:top-[44%]" aria-hidden="true">
       <p
         className="font-display font-semibold leading-[0.92] tracking-[-0.045em] text-white"
         style={{
-          fontSize: "clamp(60px, 11vw, 176px)",
+          fontSize: "clamp(64px, 11vw, 176px)",
           filter: sharp ? undefined : "blur(10px)",
           textShadow: "0 6px 40px rgb(0 0 0 / 0.3)",
         }}
       >
-        Shiko Tiranën
+        Shiko <br className="md:hidden" />
+        Tiranën
         <br />
         qartë.
       </p>
@@ -92,11 +93,13 @@ export default function Hero() {
 
     const vw = () => window.innerWidth;
     const vh = () => window.innerHeight;
-    const baseW = () => (vw() < 768 ? Math.min(vw() * 0.92, 400) : Math.max(380, Math.min(vw() * 0.4, 620)));
+    const phone = () => vw() < 768;
+    const baseW = () => (phone() ? Math.min(vw() * 0.8, 340) : Math.max(380, Math.min(vw() * 0.4, 620)));
+    const homeY = () => vh() * (phone() ? 0.4 : 0.44);
 
     // the bridge of the glasses; `aim` is where it is heading
     const pos = { x: vw() / 2, y: vh() + baseW() * 0.6 };
-    const aim = { x: vw() / 2, y: vh() * 0.44 };
+    const aim = { x: vw() / 2, y: homeY() };
     let user = false;
     let intro = true;
     let p = 0; // scroll progress through the hero
@@ -110,13 +113,19 @@ export default function Hero() {
       if (!user && !intro && !reduce) {
         // idle: a figure-eight over the headline, so the effect shows itself
         const t = (performance.now() - t0) / 1000;
-        aim.x = W / 2 + Math.sin(t * 0.7) * W * (W < 768 ? 0.05 : 0.22);
-        aim.y = H * 0.44 + Math.sin(t * 1.4) * H * 0.06;
+        // phones: stay whole on screen and read the two lines; desktop: sweep the headline
+        aim.x = W / 2 + Math.sin(t * 0.7) * W * (phone() ? 0.035 : 0.22);
+        aim.y = homeY() + Math.sin(t * (phone() ? 0.9 : 1.4)) * H * (phone() ? 0.075 : 0.06);
       }
       if (!intro) {
         const k = dragId !== null ? 0.5 : user ? 0.24 : 0.12;
         pos.x += (aim.x - pos.x) * k;
         pos.y += (aim.y - pos.y) * k;
+      }
+      if (phone()) {
+        // the frame never leaves the screen on a phone
+        const half = baseW() / 2 + 6;
+        pos.x = Math.min(W - half, Math.max(half, pos.x));
       }
 
       // glasses on: the left lens comes to the eye and grows past the screen
@@ -150,7 +159,7 @@ export default function Hero() {
 
     // the glasses come up from below and settle on the headline
     gsap.to(pos, {
-      y: vh() * 0.44,
+      y: homeY(),
       duration: reduce ? 0 : 1,
       delay: reduce ? 0 : 0.15,
       ease: "power3.out",
@@ -287,7 +296,7 @@ export default function Hero() {
         </div>
 
         {/* how to use it */}
-        <div ref={hintRef} className="pointer-events-none absolute inset-x-0 top-[68%] z-20 flex justify-center opacity-0" style={{ transform: "translateY(6px)" }}>
+        <div ref={hintRef} className="pointer-events-none absolute inset-x-0 top-[57%] z-20 md:top-[68%] flex justify-center opacity-0" style={{ transform: "translateY(6px)" }}>
           <span className="flex items-center gap-2 rounded-full bg-white/12 px-4 py-2 text-[13px] font-medium text-white ring-1 ring-inset ring-white/25 backdrop-blur-md">
             <MousePointer2 className="hidden size-4 [@media(pointer:fine)]:block" />
             <Hand className="size-4 [@media(pointer:fine)]:hidden" />
@@ -298,15 +307,15 @@ export default function Hero() {
 
         {/* copy + actions: always sharp, the first thing a visitor reads */}
         <div ref={uiRef} className="absolute inset-x-0 bottom-0 z-20">
-          <div className="mx-auto flex max-w-[1440px] flex-col gap-5 px-5 pb-7 sm:pb-9 lg:flex-row lg:items-end lg:justify-between lg:px-16 lg:pb-12">
+          <div className="mx-auto flex max-w-[1440px] flex-col gap-4 px-5 pb-6 sm:gap-5 sm:pb-9 lg:flex-row lg:items-end lg:justify-between lg:px-16 lg:pb-12">
             <div className="max-w-[560px]">
               <p className="overline flex items-center gap-2.5 text-white/70">
                 <span className="size-1.5 rounded-full bg-whatsapp" /> Optikë në qendër të Tiranës
               </p>
-              <h1 className="mt-3 font-display text-[22px] font-semibold leading-[1.2] tracking-[-0.015em] text-white sm:text-[26px]">
+              <h1 className="mt-2.5 font-display text-[20px] font-semibold leading-[1.22] tracking-[-0.015em] text-white sm:mt-3 sm:text-[26px]">
                 Syze optike, syze dielli dhe kontroll shikimi në Tiranë
               </h1>
-              <p className="mt-2 text-[15px] text-white/70">Optometrist i licencuar · syze gati për 48 orë</p>
+              <p className="mt-1.5 text-[14px] text-white/70 sm:mt-2 sm:text-[15px]">Optometrist i licencuar · syze gati për 48 orë</p>
             </div>
             <div className="grid grid-cols-2 gap-3 sm:flex">
               <Button href="/koleksioni" className="!h-[52px] !px-4 !text-[15px] sm:!px-6 sm:!text-[16px]">
