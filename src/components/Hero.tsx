@@ -56,6 +56,7 @@ export default function Hero() {
     let posGoal = 0;
     let pos = 0;
     let shown = -1;
+    let prevPos = 0;
     const fromScroll = (p: number) => {
       const u = p * N;
       const k = Math.min(N - 1, Math.floor(u));
@@ -146,7 +147,11 @@ export default function Hero() {
       shadows[N - 1].style.opacity = String(1 - away);
       wordsBox.style.opacity = String(1 - away);
       infoBox.style.opacity = String(1 - away);
-      show(Math.round(pos));
+      // colour, word and text change the moment a pair starts to leave (not when the next one arrives)
+      if (pos > prevPos + 1e-5) show(Math.min(N - 1, Math.ceil(pos - 0.08)));
+      else if (pos < prevPos - 1e-5) show(Math.max(0, Math.floor(pos + 0.08)));
+      else if (shown < 0) show(Math.round(pos));
+      prevPos = pos;
 
       // float + lean (stops while the pair is in the air)
       const k = fly > 0 ? 0 : 1;
