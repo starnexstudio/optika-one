@@ -1,6 +1,5 @@
 import Booking from "@/components/Booking";
 import Finder from "@/components/Finder";
-import FloatingLens from "@/components/FloatingLens";
 import Header from "@/components/Header";
 import Hero from "@/components/Hero";
 import Reviews from "@/components/Reviews";
@@ -29,7 +28,6 @@ export default function Home() {
         <Booking />
       </main>
       <Visit />
-      <FloatingLens />
     </>
   );
 }

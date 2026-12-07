@@ -158,23 +158,6 @@ body {
   }
 }
 
-/* page copy inside the floating lens */
-.lens-clone,
-.lens-clone * {
-  transition: none !important;
-  pointer-events: none !important;
-}
-
-/* hero lens invitation */
-@keyframes lens-ping {
-  0% { transform: scale(1); opacity: 0.7; }
-  70%, 100% { transform: scale(1.22); opacity: 0; }
-}
-@keyframes nudge {
-  0%, 100% { transform: translateX(0); }
-  50% { transform: translateX(-7px); }
-}
-
 /* hero intro — pure CSS so it starts on first paint, before any JavaScript */
 .hero-line {
   filter: blur(var(--b, 0px));
@@ -213,14 +196,3 @@ body {
   display: none;
 }
 
-/* the floating lens steps away while the phone menu is open */
-html[data-menu-open] [data-lens] {
-  opacity: 0 !important;
-  pointer-events: none !important;
-}
-
-/* one lens only: while the floating lens is out, the hero's lens is "away" (it flew to the right) */
-html[data-lens-out] [data-hero-lens],
-html[data-lens-out] [data-hero-lens-hint] {
-  visibility: hidden !important;
-}

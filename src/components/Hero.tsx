@@ -230,11 +230,6 @@ function HeroStage({ cfg, active, className = "" }: { cfg: Cfg; active: boolean;
 
     const step = () => {
       if (!touring) return;
-      // while the lens is out on the page (scrolled past the hero) the hero's copy holds still
-      if (document.documentElement.hasAttribute("data-lens-out")) {
-        resumeTimer = setTimeout(step, 400);
-        return;
-      }
       if (idx >= PASS.length) {
         touring = false;
         gsap.to(p, { x: cfg.rest.x, y: cfg.rest.y, duration: 1.6, ease: "power2.inOut" });
@@ -264,21 +259,6 @@ function HeroStage({ cfg, active, className = "" }: { cfg: Cfg; active: boolean;
       gsap.to(p, { z: 1, duration: 0.25 });
     };
 
-    // the floating lens takes over once the visitor scrolls: hold still right away, pick the tour up again on return
-    let paused = false;
-    const mo = new MutationObserver(() => {
-      const out = document.documentElement.hasAttribute("data-lens-out");
-      if (out && touring) {
-        paused = true;
-        touring = false;
-        gsap.killTweensOf(p);
-        p.z = 1;
-      } else if (!out && paused) {
-        paused = false;
-        startTour();
-      }
-    });
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-lens-out"] });
 
     const from = cfg.mobile ? { y: 8 } : { x: -16 };
     // the tag only exists on phones (under the chart); on desktop the caption and the grab cursor say it
@@ -365,7 +345,6 @@ function HeroStage({ cfg, active, className = "" }: { cfg: Cfg; active: boolean;
     window.addEventListener("pointercancel", onUp);
 
     return () => {
-      mo.disconnect();
       gsap.ticker.remove(apply);
       gsap.killTweensOf(hint ? [p, hint] : [p]);
       clearTimeout(resumeTimer);

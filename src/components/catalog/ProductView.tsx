@@ -5,7 +5,6 @@ import { useState } from "react";
 import { Check, Clock, Eye, MessageCircle, ShieldCheck, Wrench } from "lucide-react";
 import { FACE_LABEL, FOR_LABEL, LENSES, SHAPES, eur, type Product } from "@/lib/catalog";
 import { waLink } from "@/lib/data";
-import Magnifier from "./Magnifier";
 import { FavButton } from "./ProductCard";
 
 const SUN_LENSES = [
@@ -54,7 +53,17 @@ export default function ProductView({ p }: { p: Product }) {
         <div className="lg:sticky lg:top-[112px] lg:self-start">
           <div className="relative aspect-[5/4] overflow-hidden rounded-[26px] bg-subtle lg:rounded-[32px]">
             {view === "front" ? (
-              <Magnifier key={front} src={front} alt={`${p.name} nga përpara, ${p.colors[color].name.toLowerCase()}`} priority />
+              <div className="absolute inset-x-[8%] inset-y-[14%]">
+                <Image
+                  key={front}
+                  src={front}
+                  alt={`${p.name} nga përpara, ${p.colors[color].name.toLowerCase()}`}
+                  fill
+                  sizes="(min-width:1024px) 720px, 92vw"
+                  priority
+                  className="object-contain drop-shadow-[0_22px_26px_rgb(16_24_40/0.18)]"
+                />
+              </div>
             ) : (
               <Image src={p.life!.img} alt={p.life!.alt} fill sizes="(min-width:1024px) 720px, 92vw" className="object-cover" />
             )}
