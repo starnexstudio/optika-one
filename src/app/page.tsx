@@ -21,7 +21,10 @@ export default function Home() {
       <Header />
       <main>
         <Hero />
-        <Shop />
+        {/* the shop slides up over the hero like a sheet (Hero.tsx keeps the city pinned for this last screen) */}
+        <div className="relative z-10 -mt-[100svh] rounded-t-[28px] bg-white shadow-[0_-30px_80px_rgb(0_0_0/0.35)] lg:rounded-t-[48px]">
+          <Shop />
+        </div>
         <Finder />
         <Services />
         <Reviews />

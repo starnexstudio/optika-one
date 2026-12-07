@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
-import { ArrowDown, ArrowRight, Hand, MousePointer2 } from "lucide-react";
+import { ArrowRight, Hand, MousePointer2 } from "lucide-react";
 import { Button } from "./ui";
 import { withBase } from "@/lib/base";
 
@@ -11,8 +11,7 @@ import { withBase } from "@/lib/base";
  * 1. Tirana as it looks without glasses (blurred). A real pair of frames follows the mouse / the finger;
  *    through the lenses — only there — the city is sharp, slightly magnified like real glass.
  * 2. Scrolling puts the glasses on: the left lens comes to the eye and fills the screen, the whole city in focus.
- * 3. Scrolling on takes them off: a white counter opens from the centre and the glasses land on it,
- *    which is where the shop begins.
+ * 3. The shop slides up over the city like a sheet; behind it the city settles back and dims.
  */
 
 const FRAME = "/images/hero/frame.webp"; // 1200 × 426, lenses cut out
@@ -28,10 +27,7 @@ const IMG_SM = "/images/hero/tirana-sm.webp";
 const IMG = "/images/hero/tirana.webp";
 const IMG_BLUR = "/images/hero/tirana-blur.webp";
 
-// scroll phases (share of the hero's scroll run)
-const ON_END = 0.42; // glasses fully on
-const OFF_START = 0.55; // the counter starts opening
-const OFF_END = 0.9;
+const ON_END = 0.85; // share of the zoom run after which the glasses are fully on (the rest is a short hold)
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const smooth = (v: number) => v * v * (3 - 2 * v);
@@ -74,8 +70,8 @@ export default function Hero() {
   const specsRef = useRef<HTMLDivElement>(null);
   const uiRef = useRef<HTMLDivElement>(null);
   const hintRef = useRef<HTMLDivElement>(null);
-  const counterRef = useRef<HTMLDivElement>(null);
-  const restRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const dimRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -84,9 +80,9 @@ export default function Hero() {
     const specs = specsRef.current;
     const ui = uiRef.current;
     const hint = hintRef.current;
-    const counter = counterRef.current;
-    const rest = restRef.current;
-    if (!section || !sharp || !sharpInner || !specs || !ui || !hint || !counter || !rest) return;
+    const stage = stageRef.current;
+    const dim = dimRef.current;
+    if (!section || !sharp || !sharpInner || !specs || !ui || !hint || !stage || !dim) return;
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const coarse = window.matchMedia("(pointer: coarse)").matches;
@@ -200,22 +196,20 @@ export default function Hero() {
     };
 
     const onScroll = () => {
-      const r = section.getBoundingClientRect();
-      p = clamp01(-r.top / (section.offsetHeight - vh()));
-      ui.style.opacity = String(clamp01(1 - p * 6));
+      const scrolled = -section.getBoundingClientRect().top;
+      const run = section.offsetHeight - vh(); // the last screen of it is where the shop slides over
+      const zoomRun = Math.max(1, run - vh());
+      p = clamp01(scrolled / zoomRun);
+      ui.style.opacity = String(clamp01(1 - p * 5));
       ui.style.transform = `translateY(${p * 60}px)`;
       ui.style.pointerEvents = p > 0.1 ? "none" : "";
       if (p > 0.02) takeOver();
 
-      // glasses off: a white counter opens from the centre, the glasses land on it
-      const c = smooth(clamp01((p - OFF_START) / (OFF_END - OFF_START)));
-      const R = (Math.hypot(vw(), vh()) / 2) * 1.02;
-      counter.style.clipPath = `circle(${c * R}px at 50% 50%)`;
-      counter.style.visibility = c > 0 ? "visible" : "hidden";
-      const land = smooth(clamp01((p - OFF_START - 0.08) / (OFF_END - OFF_START - 0.08)));
-      rest.style.transform = `translateY(${(1 - land) * -40}px) scale(${1.5 - 0.5 * land}) rotate(${(1 - land) * -6}deg)`;
-      rest.style.opacity = String(land);
-      document.documentElement.toggleAttribute("data-hero-light", c > 0.6);
+      // the shop sheet comes up: the city behind it settles back and dims
+      const q = clamp01((scrolled - zoomRun) / vh());
+      stage.style.transform = `scale(${1 - 0.1 * q}) translateY(${-q * 6}%)`;
+      stage.style.borderRadius = `${q * 40}px`;
+      dim.style.opacity = String(q * 0.7);
     };
 
     section.addEventListener("pointermove", onMove);
@@ -238,13 +232,13 @@ export default function Hero() {
       window.removeEventListener("pointercancel", onUp);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
-      document.documentElement.removeAttribute("data-hero-light");
     };
   }, []);
 
   return (
-    <section ref={sectionRef} id="top" className="relative h-[260svh] bg-ink">
-      <div className="sticky top-0 h-[100svh] overflow-hidden">
+    <section ref={sectionRef} id="top" className="relative h-[260svh] bg-black">
+      <div className="sticky top-0 h-[100svh] overflow-hidden bg-black">
+      <div ref={stageRef} className="absolute inset-0 origin-[50%_0%] overflow-hidden will-change-transform">
         {/* the city without glasses */}
         <div className="absolute inset-0">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -325,22 +319,8 @@ export default function Hero() {
           </div>
         </div>
 
-        {/* glasses off: the white counter, where the shop begins */}
-        <div ref={counterRef} className="absolute inset-0 z-30 grid place-items-center bg-white" style={{ clipPath: "circle(0px at 50% 50%)", visibility: "hidden" }}>
-          <div className="flex flex-col items-center px-5 text-center">
-            <div ref={restRef} className="relative w-[min(84vw,520px)] will-change-transform" style={{ aspectRatio: `${1200} / ${426}`, opacity: 0 }}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={withBase(FRAME)} alt="" className="absolute inset-0 size-full" />
-              <div className="absolute inset-x-[8%] -bottom-[14%] -z-10 h-[18%] rounded-[50%] bg-ink/25 blur-[18px]" />
-            </div>
-            <p className="mt-14 font-display text-[30px] font-semibold leading-[1.1] tracking-[-0.03em] text-ink sm:text-[40px]">
-              Tani zgjidh syzet e tua.
-            </p>
-            <p className="mt-4 flex items-center gap-2 font-mono text-[11px] font-medium tracking-[0.16em] text-ink-3">
-              <ArrowDown className="size-3.5" /> 14 MODELE NË DYQAN
-            </p>
-          </div>
-        </div>
+        <div ref={dimRef} className="pointer-events-none absolute inset-0 z-40 bg-black" style={{ opacity: 0 }} />
+      </div>
       </div>
     </section>
   );

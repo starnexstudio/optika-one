@@ -70,11 +70,9 @@ export default function Header() {
     const onScroll = () => {
       setScrolled(window.scrollY > 24);
       const hero = onHome ? document.getElementById("top") : null;
-      if (!hero) return setOverHero(false);
-      // dark photo until the hero's white "counter" covers the screen (Hero.tsx: from ~75 % of its scroll)
-      const r = hero.getBoundingClientRect();
-      const p = -r.top / Math.max(1, hero.offsetHeight - window.innerHeight);
-      setOverHero(r.bottom > 90 && p < 0.75);
+      // light text over the city photo, until the shop sheet slides up under the header
+      const shop = document.getElementById("koleksioni");
+      setOverHero(!!hero && (!shop || shop.getBoundingClientRect().top > 40));
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
