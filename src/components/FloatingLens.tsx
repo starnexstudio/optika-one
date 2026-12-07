@@ -254,8 +254,46 @@ export default function FloatingLens() {
       return Math.min(1, Math.max(0, (scrolled - 24) / (span - 24)));
     };
 
+    // the visitor took the lens while scrolling through the hero: it stays in the hand, the scroll no longer steers it
+    let returning = false;
+    const returnHome = () => {
+      const h = heroLensAt();
+      if (!h) return;
+      returning = true;
+      docked = true;
+      lens.dataset.docked = "1";
+      gsap.to(p, {
+        x: h.x,
+        y: h.y,
+        z: h.z,
+        r: -90, // same pose as HAND_OFF_R, one turn less
+        m: heroM(),
+        duration: 0.55,
+        ease: "power3.inOut",
+        overwrite: true,
+        onComplete: () => {
+          returning = false;
+          p.r = HAND_OFF_R;
+          if (t > 0) return onScroll();
+          shown = false;
+          lens.style.visibility = "hidden";
+          setHeroOut(false);
+        },
+      });
+    };
+
     const onScroll = () => {
       t = progress();
+      if (returning) return;
+      if (t < 1 && !docked) {
+        // free in the hand (or dropped somewhere) while the hero is still on screen
+        shown = true;
+        lens.style.visibility = "visible";
+        setHeroOut(true);
+        wakeImages();
+        if (t === 0 && !drag) returnHome(); // back at the top: it goes home to the eye chart
+        return;
+      }
       if (t < 1) {
         if (!scrubbing) {
           scrubbing = true;
@@ -309,11 +347,19 @@ export default function FloatingLens() {
     };
 
     const onDown = (e: PointerEvent) => {
-      if (e.button !== 0 || !shown || scrubbing) return;
+      if (e.button !== 0 || !shown) return;
       e.preventDefault();
       hideHint();
       if (dirty) build();
-      const fromDock = docked;
+      // grabbed mid-scroll: take it from where it is, without a jump to the finger
+      const fromDock = docked && !scrubbing && !returning;
+      if (scrubbing || returning) {
+        scrubbing = false;
+        returning = false;
+        gsap.killTweensOf(p);
+        gsap.killTweensOf(follow);
+        follow.k = 1;
+      }
       docked = false;
       lens.dataset.docked = "";
       drag = { id: e.pointerId, dx: fromDock ? 0 : e.clientX - p.x, dy: fromDock ? 0 : e.clientY - p.y };
