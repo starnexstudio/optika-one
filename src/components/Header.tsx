@@ -92,43 +92,55 @@ export default function Header() {
 
   return (
     <>
-      <header
-        className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${
-          solid || open ? "bg-white/90 shadow-[0_1px_0_rgb(16_24_40/0.06)] backdrop-blur-xl" : "bg-white/0"
-        }`}
-      >
+      {/* over the hero: no bar at all, just the logo, plain links and one dark button (like the hero's own).
+          once you scroll: it gathers into a floating glass capsule. */}
+      <header className="fixed inset-x-0 top-0 z-50">
         <div
-          className={`mx-auto flex max-w-[1440px] items-center justify-between px-5 transition-all duration-300 lg:px-16 ${
-            solid ? "h-[64px] lg:h-[76px]" : "h-[72px] lg:h-[120px]"
+          className={`mx-auto flex items-center justify-between transition-all duration-500 ease-[cubic-bezier(.22,1,.36,1)] ${
+            solid || open
+              ? "mt-2 h-[56px] max-w-[calc(100%-16px)] rounded-full bg-white/75 pl-4 pr-2 shadow-[0_8px_30px_rgb(16_24_40/0.08),inset_0_0_0_1px_rgb(255_255_255/0.6)] ring-1 ring-ink/[0.06] backdrop-blur-xl backdrop-saturate-150 lg:mt-3 lg:h-[64px] lg:max-w-[1200px] lg:pl-6"
+              : "mt-0 h-[72px] max-w-[1440px] rounded-none bg-transparent px-5 lg:h-[104px] lg:px-16"
           }`}
         >
           <Logo />
-          <nav className="hidden items-center gap-1 rounded-full bg-subtle p-[6px] ring-1 ring-line/70 lg:flex">
+          <nav className="hidden items-center gap-8 lg:flex">
             {LINKS.map((l) => (
               <a
                 key={l.id}
                 href={withBase(l.href)}
-                className={`rounded-full px-[18px] py-[10px] text-[14px] font-medium transition ${
-                  active === l.id ? "bg-white text-ink shadow-[0_2px_8px_rgb(16_24_40/0.08)]" : "text-ink-2 hover:text-ink"
+                className={`group relative py-2 text-[14px] font-medium tracking-[-0.005em] transition ${
+                  active === l.id ? "text-ink" : "text-ink-2 hover:text-ink"
                 }`}
               >
                 {l.label}
+                <span
+                  className={`absolute inset-x-0 -bottom-0.5 h-[1.5px] origin-left rounded-full bg-ink transition-transform duration-300 ${
+                    active === l.id ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"
+                  }`}
+                />
               </a>
             ))}
           </nav>
-          <div className="flex items-center gap-2 lg:gap-6">
-            <a href={`tel:${CONTACT.phoneHref}`} className="hidden text-[14px] font-medium text-ink-2 transition hover:text-ink xl:block">
+          <div className="flex items-center gap-2 lg:gap-5">
+            <a href={`tel:${CONTACT.phoneHref}`} className="hidden items-center gap-2 text-[14px] font-medium text-ink-2 transition hover:text-ink xl:flex">
+              <Phone className="size-[15px]" />
               {CONTACT.phone}
             </a>
-            <Button href="/#rezervo" className="!h-10 !rounded-[12px] !px-4 text-[14px] lg:!h-[51px] lg:!rounded-[14px] lg:!px-6 lg:text-[16px]">
+            <Link
+              href="/#rezervo"
+              className="group flex h-10 items-center gap-2 rounded-full bg-ink pl-4 pr-1.5 text-[14px] font-medium text-white transition hover:bg-brand lg:h-11 lg:gap-3 lg:pl-5"
+            >
               <span className="lg:hidden">Rezervo</span>
               <span className="hidden lg:inline">Rezervo kontrollin</span>
-            </Button>
+              <span className="grid size-7 place-items-center rounded-full bg-white text-ink transition group-hover:rotate-45 lg:size-8">
+                <ArrowUpRight className="size-4" />
+              </span>
+            </Link>
             <button
               onClick={() => setOpen((o) => !o)}
               aria-label={open ? "Mbyll menunë" : "Hap menunë"}
               aria-expanded={open}
-              className="grid size-10 place-items-center rounded-[12px] bg-subtle text-ink ring-1 ring-inset ring-line transition active:scale-95 lg:hidden"
+              className="grid size-10 place-items-center rounded-full bg-white/70 text-ink ring-1 ring-inset ring-ink/10 backdrop-blur transition active:scale-95 lg:hidden"
             >
               {open ? <X className="size-5" /> : <Menu className="size-5" />}
             </button>
@@ -153,7 +165,7 @@ export default function Header() {
               className="flex items-baseline gap-4 border-b border-line py-[14px] transition-[transform,opacity] duration-500"
               style={{ transform: open ? "none" : "translateY(12px)", opacity: open ? 1 : 0, transitionDelay: open ? `${60 + i * 40}ms` : "0ms" }}
             >
-              <span className="font-mono text-[11px] tracking-[0.14em] text-ink-3">{String(i + 2).padStart(2, "0")}</span>
+              <span className="font-mono text-[11px] tracking-[0.14em] text-ink-3">{String(i + 1).padStart(2, "0")}</span>
               <span className="font-display text-[26px] font-semibold tracking-[-0.02em]">{l.label}</span>
             </a>
           ))}
